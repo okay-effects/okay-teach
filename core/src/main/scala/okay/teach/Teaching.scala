@@ -11,8 +11,19 @@ final case class Sigma(domain: String, sealedSet: Sealed, asked: Option[Asked] =
     measures: Vector[Measured] = Vector.empty, released: Option[Ref] = None, budget: Int = 12,
     history: Vector[String] = Vector.empty, trainedOn: Int = 0,
     earlier: Vector[(Int, Int, Int)] = Vector.empty, seeds: Int = 1, checked: Option[Checked] = None,
-    canMerge: Boolean = false, merged: Vector[(String, String)] = Vector.empty):
+    canMerge: Boolean = false, merged: Vector[(String, String)] = Vector.empty,
+    checks: Vector[(Int, Int, Int)] = Vector.empty):
   def measured(what: String): Option[Measured] = measures.find(_.what == what)
+  /**
+   * L9, SATURATION: more questions have stopped helping — on the questions APART (never the sealed set), the last
+   * growth of the corpus raised the check by at most 5% of them; or the budget is nearly spent. The small loop on
+   * tax rules released at its first pass (125 of 192) where the 35B's lesson with more questions had 141.
+   */
+  def saturated: Boolean =
+    budget <= 6 || (for
+      (n, r, of) <- checks.lastOption
+      (_, p, _) <- checks.filter(_._1 < n).lastOption
+    yield r - p <= 0.05 * of).getOrElse(false)
   /** the state in words, for a teacher model */
   def said: String =
     Vector(s"Domain: $domain.",
@@ -21,6 +32,8 @@ final case class Sigma(domain: String, sealedSet: Sealed, asked: Option[Asked] =
         (if seeds > 1 then s" ($seeds seeds, read as a vote)" else "")),
       if merged.isEmpty then "" else "Merged into one meaning: " + merged.map((a, b) => s"$a + $b").mkString(", ") + ".",
       checked.fold("")(c => s"The adapter checked: ${c.said}."),
+      if checks.isEmpty then "" else "Checked on questions apart, by the questions trained on: " +
+        checks.map((n, r, of) => s"$n → $r of $of").mkString(", ") + ".",
       if measures.isEmpty then "Nothing measured yet." else "Measured on the sealed set:\n" +
         measures.map("  " + _.said).mkString("\n"),
       if earlier.isEmpty then "" else "Earlier adapters (questions → taught right, the baseline right): " +
@@ -91,7 +104,7 @@ object TeacherSpace extends Space[Sigma, Action]:
         Action.MeasureBaseline).toVector
       // L8: released only once checked on questions apart (the 35B released ch. 3 at 71 without looking; the check
       // would have found the pair whose merge gives 83)
-      val release = Option.when(best(s).nonEmpty && s.checked.nonEmpty)(Action.Release).toVector
+      val release = Option.when(best(s).nonEmpty && s.checked.nonEmpty && s.saturated)(Action.Release).toVector
       ask ++ train ++ check ++ merge ++ measure ++ baseline ++ release :+ Action.Stop
 
   /** the best taught measure that passes the gate against the best untaught (L4) and the baseline (L7) */
@@ -135,11 +148,12 @@ object Teaching:
             Lesson.train(s.asked.get.cases, e, k).flatMap(x => step(spent.copy(adapter = Some(x),
               trainedOn = s.asked.get.kept, earlier = spent.earlier ++ last, seeds = k, checked = None,
               measures = spent.measures.filter(_.what.startsWith("untaught")))))
-          case Action.Check => Lesson.check(s.adapter.get).flatMap(c => step(spent.copy(checked = Some(c))))
+          case Action.Check => Lesson.check(s.adapter.get).flatMap(c => step(spent.copy(checked = Some(c),
+            checks = spent.checks :+ (s.trainedOn, c.right, c.of))))
           case Action.Merge(a, b) =>
             // a new space: the questions relabelled, everything measured or trained before is of the old one
             Lesson.merge(a, b).flatMap(x => step(spent.copy(asked = Some(x), adapter = None, trainedOn = 0, seeds = 1,
-              measures = Vector.empty, checked = None, earlier = Vector.empty, merged = spent.merged :+ (a -> b))))
+              measures = Vector.empty, checked = None, earlier = Vector.empty, checks = Vector.empty, merged = spent.merged :+ (a -> b))))
           case Action.Measure(t, c) =>
             Lesson.measure(s.sealedSet, if t then s.adapter else None, c).flatMap(m =>
               step(spent.copy(measures = spent.measures :+ m.copy(what = Action.what(t, c)))))
@@ -157,7 +171,7 @@ object Teaching:
       Action.Measure(true, false), Action.Measure(true, true), Action.MeasureBaseline, Action.Check, Action.Release,
       Action.Stop)
     // asking again only after a failed gate (the fixed policy as it was; a teacher model may ask more anyway)
-    def again(a: Action) = a.isInstanceOf[Action.Ask] && s.asked.nonEmpty && TeacherSpace.best(s).nonEmpty
+    def again(a: Action) = a.isInstanceOf[Action.Ask] && s.asked.nonEmpty && TeacherSpace.best(s).nonEmpty && s.saturated
     pure(order.find(a => TeacherSpace.allowed(s).contains(a) && !again(a)).getOrElse(Action.Stop))
 
   val task: String =
@@ -194,6 +208,9 @@ object Sigma:
         "chance): it does not yet — more questions and training again may help (one chapter: 160 questions gave 27 " +
         "of 82, 640 gave 44, three seeds on them 50)."
     else if s.checked.isEmpty then "A release needs first: the adapter checked on questions apart (L8)."
+    else if !s.saturated then
+      "A release needs first that more questions stop helping (L9): ask for more, train, check again — the " +
+        "questions apart must gain at most 5% from the last growth."
     else if s.checked.exists(_.pairs.nonEmpty) && s.canMerge then
       "A release is possible now; but the check found meanings the reader cannot split — merging them and training " +
         "again (several seeds) raised a book chapter from 74 to 83 of 92."

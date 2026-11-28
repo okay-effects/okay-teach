@@ -50,19 +50,24 @@ final class LessonOnGpu[D, T](t0: Taught[D, T], name: String, out: Path, sealedF
   private def sealedFile(id: String): Path = sealedNow.getOrElse(id, sys.error(s"no sealed set $id"))
 
   /** the cases read by one adapter (none: the untaught reader) or by several voting */
-  private def readAll(adapter: Option[Ref], cs: Vector[Case[T]], calibrated: Boolean): Vector[OnGpu.Read1[T]] =
+  /** the cases read by each adapter of a Ref (none: the untaught reader alone) */
+  private def readEach(adapter: Option[Ref], cs: Vector[Case[T]], calibrated: Boolean)
+      : Vector[Vector[OnGpu.Read1[T]]] =
     val scoring = if calibrated then Reader.Scoring.ContentFree() else Reader.Scoring.Plain
     def one(a: Option[Path]) =
       val gpu = OnGpu.Gpu(repo, a)
       try OnGpu.read(t.domain, t.data, cs, gpu, scoring) finally gpu.close()
-    adapter.map(_.id.split(',').toVector.map(Path.of(_))) match
-      case None => one(None)
-      case Some(Vector(a)) => one(Some(a))
-      case Some(as) =>
-        val each = as.map(a => one(Some(a)))
-        cs.indices.toVector.map { i =>
+    adapter.fold(Vector(one(None)))(_.id.split(',').toVector.map(a => one(Some(Path.of(a)))))
+
+  private def vote(cs: Vector[Case[T]], each: Vector[Vector[OnGpu.Read1[T]]]): Vector[OnGpu.Read1[T]] =
+    if each.size == 1 then each.head
+    else cs.indices.toVector.map { i =>
           val v = Vote.of(each.map(rs => (rs(i).meaning, rs(i).second)))
           OnGpu.Read1(cs(i), v.first, v.votes.toDouble / math.max(1, v.of), v.second) }
+
+  /** the cases read by one adapter (none: the untaught reader) or by several voting */
+  private def readAll(adapter: Option[Ref], cs: Vector[Case[T]], calibrated: Boolean): Vector[OnGpu.Read1[T]] =
+    vote(cs, readEach(adapter, cs, calibrated))
 
   /** a file of cases with its meanings renamed (a merge) */
   private def relabel(from: Path, to: Path, words: String => String): Unit =
@@ -119,9 +124,13 @@ final class LessonOnGpu[D, T](t0: Taught[D, T], name: String, out: Path, sealedF
         // the teacher's questions APART: 2 a passage, other seeds, never trained on — never the sealed set (L1)
         if !Files.exists(validFile) then
           val _ = Teach.write(t, 2, validFile, seed = 7000L + 100000L * seed)
-        val reads = readAll(Some(adapter), Teach.cases(t, validFile), calibrated = false)
-        Checked(reads.count(_.right), reads.size,
-          Checked.pairs(reads.map(r => (t.show(r.c.meant), r.meaning.fold("nothing")(t.show)))))
+        // the pairs from EVERY adapter's readings together: seeds that give a pair wholesale to opposite sides
+        // (ch. 3: 3.2 read 4 times by one, 34 by another) show it as confused both ways, though each alone might not
+        val valid = Teach.cases(t, validFile)
+        val each = readEach(Some(adapter), valid, calibrated = false)
+        val reads = vote(valid, each)
+        Checked(reads.count(_.right), reads.size, Checked.pairs(each.flatten.map(r =>
+          (t.show(r.c.meant), r.meaning.fold("nothing")(t.show)))))
       case Lesson.Merge(a, b) =>
         val merge = merging.getOrElse(sys.error(s"$name cannot merge meanings"))
         val (merged, sealedMerged, words) = merge(a, b)

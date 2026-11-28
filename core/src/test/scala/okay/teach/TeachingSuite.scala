@@ -52,7 +52,8 @@ class TeachingSuite extends munit.FunSuite:
       measures = Vector(m("untaught, plain", 19, 37), m("taught, plain", 52, 4)))
     assert(s.said.contains("A release needs first: the baseline measured."), s.said)
     val ready = s.copy(measures = s.measures :+ m(Teaching.baselineWhat, 22, 34),
-      checked = Some(Checked(30, 40, Vector.empty)))
+      checked = Some(Checked(30, 40, Vector.empty)), checks = Vector((5, 29, 40), (10, 30, 40)))
+    assert(ready.copy(checks = Vector((10, 30, 40))).said.contains("more questions stop helping (L9)"), ready.said)
     assert(ready.copy(checked = None).said.contains("checked on questions apart"), ready.said)
     assert(ready.said.contains("A release is possible now"), ready.said)
 
@@ -73,6 +74,13 @@ class TeachingSuite extends munit.FunSuite:
     assertEquals(end.asked.map(_.cases.id), Some("c-merged"))
     assert(end.said.contains("Merged into one meaning: topic: A + topic: B"), end.said)
     assert(TeacherSpace.allowed(end).contains(Action.Train(2, 3)))
+
+  test("L9: released only when the last growth of the corpus gained little on the questions apart"):
+    val s = Sigma("d", Sealed("held"), budget = 20)
+    assert(!s.copy(checks = Vector((100, 40, 60))).saturated, "one corpus size: not yet")
+    assert(!s.copy(checks = Vector((100, 40, 60), (400, 50, 60))).saturated, "+10 of 60: still helping")
+    assert(s.copy(checks = Vector((100, 40, 60), (400, 50, 60), (1200, 52, 60))).saturated, "+2 of 60: saturated")
+    assert(s.copy(budget = 5).saturated, "the budget nearly spent")
   test("a failed gate lets the teacher ask more and train again; a new adapter is measured again"):
     val failed = start.copy(asked = Some(Asked(Ref("c"), 32, 0)), adapter = Some(Ref("a")), trainedOn = 32,
       measures = Vector(m("untaught, plain", 44, 90), m("taught, plain", 50, 84), m(Teaching.baselineWhat, 53, 81)))
