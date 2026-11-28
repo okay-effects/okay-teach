@@ -84,8 +84,10 @@ class TeachingSuite extends munit.FunSuite:
   test("a failed gate lets the teacher ask more and train again; a new adapter is measured again"):
     val failed = start.copy(asked = Some(Asked(Ref("c"), 32, 0)), adapter = Some(Ref("a")), trainedOn = 32,
       measures = Vector(m("untaught, plain", 44, 90), m("taught, plain", 50, 84), m(Teaching.baselineWhat, 53, 81)))
+    assert(!TeacherSpace.allowed(failed).exists(_.isInstanceOf[Action.Ask]), "no asking again before a check")
+    val checkedFailed = failed.copy(checked = Some(Checked(20, 40, Vector.empty)))
     assert(TeacherSpace.best(failed).isEmpty)
-    assert(TeacherSpace.allowed(failed).contains(Action.Ask(16)), "ask more after a failed gate")
+    assert(TeacherSpace.allowed(checkedFailed).contains(Action.Ask(16)), "ask more after a failed gate, checked")
     // nothing new to train on: only the same questions again with several seeds voting (§7.11)
     assertEquals(TeacherSpace.allowed(failed).collect { case t: Action.Train => t }, Vector(Action.Train(2, 3)))
     val more = failed.copy(asked = Some(Asked(Ref("c"), 160, 0)))

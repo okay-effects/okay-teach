@@ -85,7 +85,10 @@ object TeacherSpace extends Space[Sigma, Action]:
       // ask MORE once the adapter is measured, whether or not the gate passes (ch. 4, 2026-11-28: the 35B released at
       // 160 questions; 320 gave 35, 640 gave 44 of 82 — asking more was allowed only after a failed gate)
       val measuredAll = s.adapter.nonEmpty && s.measures.exists(_.what.startsWith("taught")) &&
-        s.measured(Teaching.baselineWhat).nonEmpty && s.asked.forall(_.kept == s.trainedOn)
+        s.measured(Teaching.baselineWhat).nonEmpty && s.asked.forall(_.kept == s.trainedOn) &&
+        // and CHECKED: asking again only once the adapter was read on the questions apart, so L9 sees the trend
+        // (the small loop on tax rules asked 6454 questions without a check, falling from 145 to 134)
+        s.checked.nonEmpty
       val ask = if s.asked.isEmpty then Vector(4, 8, 16).map(Action.Ask(_))
         else if measuredAll then Vector(8, 16).map(Action.Ask(_)) else Vector.empty
       // train when there are questions the adapter was not trained on
