@@ -4,7 +4,8 @@ import okay.frames.{Choice, Hole, Space}
 import okay.scala3.*
 
 /**
- * THE LESSON'S STATE, Σ (theory §2, §7): what exists so far — the questions asked, the adapter, the measures — and
+ * THE LESSON'S STATE, Σ (theory §2, §7): what exists so far — the questions asked, the adapter, the measures —
+ * and
  * the budget left. What a teacher sees before choosing the next operation; never a sealed text (theory L1).
  */
 final case class Sigma(domain: String, sealedSet: Sealed, asked: Option[Asked] = None, adapter: Option[Ref] = None,
@@ -88,8 +89,10 @@ object TeacherSpace extends Space[Sigma, Action]:
       val ask = if s.asked.isEmpty then Vector(4, 8, 16).map(Action.Ask(_))
         else if measuredAll then Vector(8, 16).map(Action.Ask(_)) else Vector.empty
       // train when there are questions the adapter was not trained on
-      // 2 or 3 epochs: one under-trains (the book loop, 2026-11-27: 880 questions × 1 epoch → 58 of 134; 352 × 2 → 80)
-      // several seeds voting (§7.8, §7.11: one adapter swings ±10 by seed) — also again on the same questions, once
+      // 2 or 3 epochs: one under-trains (the book loop, 2026-11-27: 880 questions × 1 epoch → 58 of 134;
+      // 352 × 2 → 80)
+      // several seeds voting (§7.8, §7.11: one adapter swings ±10 by seed) — also again on the same questions,
+      // once
       val train = if s.asked.exists(_.kept > s.trainedOn) then
           Vector(Action.Train(2), Action.Train(3), Action.Train(2, 3), Action.Train(3, 3))
         else if s.adapter.nonEmpty && s.seeds == 1 && s.measures.exists(_.what.startsWith("taught")) then
