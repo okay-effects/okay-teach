@@ -61,6 +61,30 @@ today; `CarrollRules.scala` shows how a book, its vocabulary and its judge are g
 `Teach drive <domain|spec.json> <sealed.tsv> model` — the local model chooses each operation among those the laws
 allow (theory §7); `Teach book` below does it for a book. The trained teacher model (SPRINT T7) is next.
 
+## On small local models alone (specs/teach.md §7.14–7.15)
+
+Three roles, each a model you choose:
+
+- the **writer** of questions: `WRITER_MODEL` (any model okay-mlx serves on :8090; Qwen3-4B is enough);
+- the **driver** of the lesson: `model` (the 35B over HTTP, `TEACHER_MODEL`), `standard` (the fixed policy), or
+  `small:<adapter>` (a 0.6B teacher);
+- the **student**: Qwen3-0.6B + LoRA, always.
+
+A small teacher is taught on decisions. Every driven lesson writes `<out>/decisions.jsonl`, and then:
+
+    okay-teach teacher-train runs/teacher <epochs> <run>/decisions.jsonl …   # a 0.6B taught the 35B's choices
+    okay-teach teacher-measure runs/teacher/reader.adapter.safetensors <held-out decisions.jsonl>
+    WRITER_MODEL=mlx-community/Qwen3-4B-4bit okay-teach book books/<book>.txt runs/<out> small:runs/teacher/reader.adapter.safetensors
+
+Include lessons that fail the gate first: they hold the rarer decisions (ask more, merge). A teacher taught only on
+lessons that pass at once stops where it should ask (§7.15). `drive <spec.json> <sealed.tsv> small:<adapter>` does
+the same for a domain described by a spec.
+
+The lesson's operations since T19: `Check` (on questions apart: inseparable pairs), `Merge` (a book merges two
+sections), `Train` with 3 seeds (a vote). The laws: L8, released only after a check; L7 clearly, beating the word
+search by more than chance. A run re-driven from a copy of another's files (`cases.<k>-n<n>.jsonl`, `adapter-*`,
+`valid.jsonl`) costs no teacher time and makes the same choices.
+
 ## From a book — the closed loop (specs/book-loop.md)
 
 A local model teaches a micro-model which section of a book a question is about; the book's own questions measure

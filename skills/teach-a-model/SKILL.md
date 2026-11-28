@@ -41,7 +41,10 @@ each was made. The model never writes an answer: an exact engine computes it fro
 6. **Beat the baseline.** Every lesson also measures a word search learned from the teacher's training questions
    (it never sees the sealed set), and the gate requires the taught reader to beat it too. Never write a baseline
    yourself after writing the sealed questions — you would tune it on them (the skill's first check did exactly
-   that: 54 of 56, worth nothing).
+   that: 54 of 56, worth nothing). It must beat it CLEARLY, by more than chance (z ≥ 1.645): 39 against 35 of 82
+   is no lesson.
+7. **Check before release.** A reader is released only after it was read on questions the teacher wrote APART
+   (`Check`, never the sealed set). The check finds pairs of meanings it cannot split; merge them (`Merge`).
 
 ## Steps
 
@@ -114,6 +117,11 @@ sealed one):
 | few kept questions for some meanings | teacher | read the raw replies: a format slip, a truncated reply |
 | right on your dev set, wrong on sealed | corpus | your dev set is unlike real questions: write it as people do |
 
+| two meanings confused both ways on the questions apart (the check says "inseparable") | space | merge them
+  (`okay-teach merge`; the lesson's `Merge`) — more questions of them make it worse (specs/teach.md §7.10) |
+| one adapter swings by seed (±10) | reader | train 3 seeds and let them vote (`Train(epochs, 3)`) |
+| the gate refuses but the trend rises with questions | corpus | ask for more (16 a passage); a chapter went 160 → 1440 |
+
 Repair one factor, run again, and let the gate decide.
 
 ### 5b. a book — the closed loop
@@ -123,6 +131,11 @@ you: put the book in the form `# <id> <title>` + text + `?? question` lines (`sc
 does it for OpenStax), then `Teach book <book.txt>` — the book's titles are the meanings, its own questions the
 sealed set, the local model drives the lesson. Check first that no question is inside a section's text (the
 teacher would read it): `BookLoopSuite` shows how.
+
+**On small local models alone** (specs/teach.md §7.15): `WRITER_MODEL=mlx-community/Qwen3-4B-4bit okay-teach book
+<book.txt> <out> small:runs/teacher-c/reader.adapter.safetensors` — a 4B writes the questions, a 0.6B teacher (taught
+on the 35B's `decisions.jsonl` by `okay-teach teacher-train`) drives. `TEACHER_MODEL` is who drives over HTTP
+(`model`), `WRITER_MODEL` who writes. Every lesson writes its decisions: more lessons, a better small teacher.
 
 ### 6. theory — when the engine needs rules or equations
 
