@@ -2,6 +2,8 @@
 
 Newest first.
 
+- 2026-11-28 — the small loop beyond books: residence 51 of 56 (baseline 16), tax rules 125 of 192 in four
+  languages (baseline 60) — a 4B writer, the 0.6B teacher, no 35B; theory, GUIDE and the skill updated.
 - 2026-11-28 — T21: the loop closed on small local models — a 4B writes, a 0.6B teacher (131 decisions) drives, a 0.6B
   reader learns: ch. 3/5/6 released 69/55/52 (baselines 45/48/41); it asks for more when L7 refuses.
 - 2026-11-28 — T21 first: no 35B at all — a 4B writes, the 0.6B teacher drives; readers near the 35B's (ch. 6 49 vs

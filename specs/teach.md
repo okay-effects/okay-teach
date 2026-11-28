@@ -430,3 +430,19 @@ teacher-c drives, the 0.6B reader learns (runs t21y):
 to ask for more questions when L7 refuses. That decision was absent from its first data, so it is the 35B's rarer
 branch, learned. The cost is chapter 3: no merge (its questions apart did not show the pair), 69 against the 35B
 loop's 83. With more questions the word search falls (65 → 45 on chapter 3): it is the reader that uses them.
+
+### 7.16 The small loop beyond books (2026-11-28)
+
+`WRITER_MODEL=mlx-community/Qwen3-4B-4bit okay-teach drive <domain> <sealed> small:runs/teacher-c/…` (`runs/t22.zsh`).
+These are domains described by a spec or in code, not by a book. They have four languages, and the small teacher
+never saw a lesson on them:
+
+| domain | path | released | baseline | before (35B writes) |
+|---|---|---|---|---|
+| residence documents (56; en/pl/ru/uk) | 4 → one adapter 51 → check → vote 51 → release | **51 (91%)** | 16 | 52 (the 35B driving) |
+| tax rules (192; en/pl/ru/uk) | 4 → one adapter 94 → check → vote **125** → release | **125 (65%)** | 60 | 141 (T10; baseline 115) |
+
+The 4B writes Polish, Russian and Ukrainian questions well enough for both: residence pl 14/14, uk 12/14; tax rules
+each language 29–34 of 48. On tax rules the 35B-written lesson is still better (141), with 768 questions against 4 a
+language here. The small teacher released at the first vote that passed. That is right by the laws, but it leaves
+questions on the table.
