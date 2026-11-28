@@ -375,7 +375,12 @@ The queue, in order. `[~]` in progress, `[x]` done (with its outcome), `[ ]` nex
   wording), measured on questions apart first; only then once on the sealed set. Also: more questions (ask 8).
 - **Done when**: ch. 4 released ≥ 50 of 82 on a vote, with the same change not lowering ch. 2/3/5.
 
-## T21 — a small question writer (the last part of the loop on the 35B)  `[~]`
+## T21 — a small question writer (the last part of the loop on the 35B)  `[x]`
+
+- **Outcome** (§7.15): closed on small models with no writer training needed yet — Qwen3-4B writes, teacher-c (0.6B,
+  131 decisions incl. the 35B driving 4B-written lessons) drives; ch. 3/5/6 released 69/55/52 (baselines 45/48/41;
+  the 35B loop 83/58/46). Book budget 30. Open: the small loop misses ch. 3's merge; a writer taught on the 35B's
+  questions; 1.7B as writer.
 
 - **Untrained small writers** (§7.15): 4B's questions teach a reader nearly as well as the 35B's (ch. 3/5/6 votes
   71/54/49 vs 74/58/46) but teach the word search too, so L7-clearly refuses 5 of 6; the small teacher then stops

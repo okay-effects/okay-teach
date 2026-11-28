@@ -412,3 +412,21 @@ runs of §7.12–7.14 for comparison:
 
 Next: more "ask more" decisions in the teacher's data (lessons that fail the gate first: the small writers' own runs
 driven by the 35B), and a writer taught on the 35B's questions (T21 as planned).
+
+Then the teacher's data was widened. The 35B drove the 4B-written lessons too (runs t21x). Those lessons fail the gate
+first, so they hold the rarer branches: ask 16 more, merge, check again. Five of them stopped at the budget of 20,
+one step short of a release that passed, so a book lesson now has 30 operations. `teacher-c` was trained on all 131
+decisions (the 35B on chapters 2–6, both writers). Then the loop ran with **no 35B at all**: the 4B writes, the 0.6B
+teacher-c drives, the 0.6B reader learns (runs t21y):
+
+| chapter | the small teacher's path | released (vote) | baseline | 35B writes and drives |
+|---|---|---|---|---|
+| 3 (92) | 4 → vote 71 (refused: 65) → ask 16 → ask 16 → vote | **69, released** | 45 | 83 (merged) |
+| 5 (61) | 4 → vote 54 (refused: 50) → ask 16 → vote | **55, released** | 48 | 58 |
+| 6 (74) | 4 → vote 49 (refused: 45) → ask 16 → ask 16 → vote | **52, released** | 41 | 46 |
+
+**The loop is closed on small local models.** A 4B writes the questions, a 0.6B chooses the lesson's operations, a
+0.6B reader is taught, and each one is gated by the laws. All three chapters were released. The small teacher learned
+to ask for more questions when L7 refuses. That decision was absent from its first data, so it is the 35B's rarer
+branch, learned. The cost is chapter 3: no merge (its questions apart did not show the pair), 69 against the 35B
+loop's 83. With more questions the word search falls (65 → 45 on chapter 3): it is the reader that uses them.
