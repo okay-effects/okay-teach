@@ -30,7 +30,8 @@ final case class Sigma(domain: String, sealedSet: Sealed, asked: Option[Asked] =
       asked.fold("No training questions yet.")(a => s"Training questions: ${a.kept} kept, ${a.refused} refused."),
       adapter.fold("No adapter trained yet.")(_ => s"An adapter is trained, on $trainedOn of the questions." +
         (if seeds > 1 then s" ($seeds seeds, read as a vote)" else "")),
-      if merged.isEmpty then "" else "Merged into one meaning: " + merged.map((a, b) => s"$a + $b").mkString(", ") + ".",
+      if merged.isEmpty then ""
+      else "Merged into one meaning: " + merged.map((a, b) => s"$a + $b").mkString(", ") + ".",
       checked.fold("")(c => s"The adapter checked: ${c.said}."),
       if checks.isEmpty then "" else "Checked on questions apart, by the questions trained on: " +
         checks.map((n, r, of) => s"$n → $r of $of").mkString(", ") + ".",
@@ -153,7 +154,8 @@ object Teaching:
           case Action.Merge(a, b) =>
             // a new space: the questions relabelled, everything measured or trained before is of the old one
             Lesson.merge(a, b).flatMap(x => step(spent.copy(asked = Some(x), adapter = None, trainedOn = 0, seeds = 1,
-              measures = Vector.empty, checked = None, earlier = Vector.empty, checks = Vector.empty, merged = spent.merged :+ (a -> b))))
+              measures = Vector.empty, checked = None, earlier = Vector.empty, checks = Vector.empty,
+              merged = spent.merged :+ (a -> b))))
           case Action.Measure(t, c) =>
             Lesson.measure(s.sealedSet, if t then s.adapter else None, c).flatMap(m =>
               step(spent.copy(measures = spent.measures :+ m.copy(what = Action.what(t, c)))))
@@ -171,7 +173,8 @@ object Teaching:
       Action.Measure(true, false), Action.Measure(true, true), Action.MeasureBaseline, Action.Check, Action.Release,
       Action.Stop)
     // asking again only after a failed gate (the fixed policy as it was; a teacher model may ask more anyway)
-    def again(a: Action) = a.isInstanceOf[Action.Ask] && s.asked.nonEmpty && TeacherSpace.best(s).nonEmpty && s.saturated
+    def again(a: Action) =
+      a.isInstanceOf[Action.Ask] && s.asked.nonEmpty && TeacherSpace.best(s).nonEmpty && s.saturated
     pure(order.find(a => TeacherSpace.allowed(s).contains(a) && !again(a)).getOrElse(Action.Stop))
 
   val task: String =
