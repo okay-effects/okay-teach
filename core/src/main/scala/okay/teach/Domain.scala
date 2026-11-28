@@ -34,6 +34,10 @@ trait Domain[D, T]:
   def contrast(n: Int, language: String, other: String): String =
     asking(n, language) + s" Each one must be a question a reader could easily take for one about \"$other\" " +
       "— the same words, the same kind of situation — and yet its answer needs what is above, not that."
+  /** THE DOMAIN'S OWN SEARCH, if it has one (theory L7): a no-model reader that exists for the domain, the meanings
+   * a text names best first — the gate compares with it instead of the word search learned from the teacher's
+   * questions, when it is the stronger one (okay-tax's `Rules.find`: 134 of 192 against 115) */
+  def search: Option[String => Vector[T]] = None
   /** the languages questions are asked in */
   def languages: Vector[String] = Vector("en", "pl", "ru", "uk")
 

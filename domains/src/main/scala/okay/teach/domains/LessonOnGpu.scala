@@ -147,8 +147,9 @@ final class LessonOnGpu[D, T](t0: Taught[D, T], name: String, out: Path, sealedF
         lint()
         Asked(Ref(casesFile.toString), Teach.cases(t, casesFile).size, 0)
       case Lesson.Baseline(on, cases) =>
-        // the word search learned from the training cases alone, read on the sealed set: counts only (L1, L7)
-        val ranked = okay.teach.Baseline.ranked(Teach.cases(t, Path.of(cases.id)))
+        // a no-model reader on the sealed set: counts only (L1, L7)
+        // the domain's own search when it has one (theory L7: the strongest no-model reader), else the words learned
+        val ranked = t.domain.search.getOrElse(okay.teach.Baseline.ranked(Teach.cases(t, Path.of(cases.id))))
         val sealedCases = Teach.cases(t, sealedFile(on.id))
         val firsts = sealedCases.map(c => c -> ranked(c.text).take(2))
         val right = firsts.map((c, r) => c -> r.headOption.contains(c.meant))
