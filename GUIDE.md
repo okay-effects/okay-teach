@@ -72,9 +72,10 @@ Three roles, each a model you choose:
 
 A small teacher is taught on decisions. Every driven lesson writes `<out>/decisions.jsonl`, and then:
 
-    okay-teach teacher-train runs/teacher <epochs> <run>/decisions.jsonl …   # a 0.6B taught the 35B's choices
+    okay-teach teacher-train runs/teacher <epochs> <run>/decisions.jsonl …   # a 0.6B taught the choices
     okay-teach teacher-measure runs/teacher/reader.adapter.safetensors <held-out decisions.jsonl>
-    WRITER_MODEL=mlx-community/Qwen3-4B-4bit okay-teach book books/<book>.txt runs/<out> small:runs/teacher/reader.adapter.safetensors
+    WRITER_MODEL=mlx-community/Qwen3-4B-4bit \
+      okay-teach book books/<book>.txt runs/<out> small:runs/teacher/reader.adapter.safetensors
 
 Include lessons that fail the gate first: they hold the rarer decisions (ask more, merge). A teacher taught only on
 lessons that pass at once stops where it should ask (§7.15). `drive <spec.json> <sealed.tsv> small:<adapter>` does
