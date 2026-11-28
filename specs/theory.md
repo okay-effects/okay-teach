@@ -56,13 +56,15 @@ effects, the implementations are handlers — applied to teaching itself.
 | `Ground` | the engine, from the catalog (§6), or `Uncovered(why)` | the catalog | a space |
 | `Theorize` | the engine's theory, by choosing, judged | `RuleTeacher` | an engine that takes a theory; training exercises |
 | `Ask` | training questions for meanings | `Teacher.write` + `Laws.reach` | a space |
-| `Train` | an adapter on the training cases | `OnGpu.train` | reach share ≥ θ on the cases |
+| `Train` | an adapter on the training cases; with `seeds` > 1 several, read as a vote | `OnGpu.train` | reach share ≥ θ on the cases |
+| `Check` | the adapter on questions the teacher writes APART: right of all, and the inseparable pairs | `Checked.pairs` on `valid.jsonl` | an adapter; never the sealed set |
+| `Merge` | two meanings made one (a repair of the space, F1) | `Book.merge` + relabelling | an inseparable pair found by `Check` |
 | `Measure` | right / asked / wrong — aggregates only | `OnGpu.read` on the sealed set | an adapter or none; never on training cases |
 | `Baseline` | the no-model reader every candidate must beat (L7) | `Baseline.words` on the training cases | the training cases |
 | `Calibrate` | the bar | `Bar.choose` on the calibration set | calibration cases disjoint from training |
 | `Diagnose` | the failures, attributed to factors (§4) | — (to build) | a measure |
 | `Repair` | one action per attributed failure | — (to build) | a diagnosis |
-| `Release` | the competence, if the gate passes | — (to build) | the gate (§3) |
+| `Release` | the competence (one adapter or a vote), if the gate passes | `LessonOnGpu` → `competence/` | the gate (§3) and a `Check` (L8) |
 | `Uncovered` | that no engine covers the domain, and what is missing | — (to build) | — |
 
 The STATE of a lesson, Σ, is what exists so far: the spec, the engine, the theory, the corpora (as references,
@@ -91,7 +93,13 @@ given Σ, chooses the next operation and its arguments.
 - **L7 — Beat the baseline.** Every lesson measures a reader that needs no model and never sees the sealed set — a
   word search learned from the teacher's training questions (`Baseline`) — and the gate (L4) requires the taught
   reader to beat it as well as the untaught one. A baseline written by whoever wrote the sealed set is tuned on it
-  and worth nothing (the skill's first check, SPRINT T12).
+  and worth nothing (the skill's first check, SPRINT T12). It must beat it CLEARLY: by more than chance, a
+  one-sided two-proportion z-test, z ≥ 1.645 (`Lesson.clearly`). A vote of 39 against the search's 35 of 82 passed a
+  bare comparison, and was a reader that had learned little a word count had not.
+- **L8 — Checked before released.** A reader is released only once it has been read on questions the teacher
+  wrote apart (never trained on, never the sealed set). That check is where a teacher learns what the sealed set
+  cannot tell it: which meanings the reader cannot split (§4, the merge). Without L8 the 35B released at the first
+  pass of the gate and never looked.
 
 ## 4. Diagnosis: one failure, one factor
 
@@ -168,6 +176,13 @@ The teacher (F7) is itself a competence, so it is taught by the same lesson:
   better on sealed domains).
 - **Stop**: L2 (a teacher improving the teacher's own space of operations) is a person's for now — recorded, not
   automated.
+- **Done at L1** (specs/teach.md §7.14–7.15): `ChoiceDomain` makes the choice among allowed operations a domain.
+  A 0.6B taught on the 35B's decisions (`decisions.jsonl`) agrees with it on 10 of 11 held out. Taught on 131 of
+  them, it drives whole lessons on chapters it never saw, with a 4B writing the questions. The loop runs on small
+  local models alone, every step gated by the laws.
+- **What moves a teacher is a law, not a hint**: told in Σ that more questions or a vote would help, the 35B
+  still released whenever a release was allowed. Only narrowing what is allowed (L7 clearly, L8) changed its
+  path. A teacher's space is where the process is engineered.
 
 ## 8. What a competence is, on disk
 
