@@ -119,8 +119,13 @@ object Teach:
       case "drive" =>
         val out = Path.of(args.lift(4).getOrElse(s"runs/${args(1)}-driven"))
         val gpu = LessonOnGpu(t, name(args(1)), out, Map("held" -> Path.of(args(2))))
-        val start = okay.teach.Sigma(name(args(1)), Sealed("held"))
-        val end = if args.lift(3).contains("model") then
+        val start = okay.teach.Sigma(name(args(1)), Sealed("held"), budget = 30)
+        val end = if args.lift(3).exists(_.startsWith("small:")) then
+          // the small teacher drives (T7, T21)
+          val (choose, close) = SmallTeacher.chooser(Path.of(args(3).stripPrefix("small:")))
+          try gpu.run(okay.teach.Teaching.drive[Lesson](start,
+            okay.teach.Teaching.recorded(choose, decisions(out, "small")))) finally close()
+        else if args.lift(3).contains("model") then
           val teacher = HttpBackend(env("TEACHER_URL", "http://127.0.0.1:8090/v1"),
             env("TEACHER_MODEL", "mlx-community/Qwen3.6-35B-A3B-4bit"))
           run(Llm.on(teacher)(gpu.on(okay.teach.Teaching.drive[Lesson + Llm](start,
