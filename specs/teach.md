@@ -446,3 +446,19 @@ The 4B writes Polish, Russian and Ukrainian questions well enough for both: resi
 each language 29–34 of 48. On tax rules the 35B-written lesson is still better (141), with 768 questions against 4 a
 language here. The small teacher released at the first vote that passed. That is right by the laws, but it leaves
 questions on the table.
+
+### 7.17 Labels cleaned by a vote (2026-11-29, SPRINT T24)
+
+The page can carry one adapter, not three. On okay-tax's 192 the vote of three adapter-387 reads 151, one 145; adapters
+taught on all 1187 of the teacher's questions read only 124–132. `okay-teach clean` lets the three adapters read the
+teacher's own questions and keeps a question when the vote's first reading is its label: 1031 of 1187 kept. The most
+dropped: "half of the income excluded" read as "joint filing" 21, "children" read as "the children's relief paid back"
+9 — neighbours, where a slip of the writer and a hard question look alike.
+
+One adapter on the 1031, 2 epochs: **144** of 192, in two 160, and a bar at 0.697 answers 25 with none wrong. The
+cleaning wins back what the extra questions lost (124–132 → 144), but it does not beat 387 questions alone (145), and
+does not reach the vote. The vote's gain is in its diversity, not in cleaner labels.
+
+A trap found on the way: training's `adapter.safetensors` (mlx-scala's names) loads without an error and changes
+nothing; the reader then reads untaught (13 of 192). `OnGpu.readerFile` now always loads the page's
+`reader.adapter.safetensors`, given a directory or either file.
