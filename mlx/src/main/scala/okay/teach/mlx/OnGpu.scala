@@ -79,13 +79,17 @@ object OnGpu:
    * and `<out>/reader.adapter.safetensors` (the page's)
    */
   def train[D, T](domain: Domain[D, T], data: D, cases: Vector[Case[T]], repo: String, out: Path, epochs: Int,
-      seed: Int = 5): Unit =
+      seed: Int = 5): Unit = trainEach(domain, data, _ => cases, repo, out, epochs, seed)
+
+  /** as `train`, each epoch its own cases (`distil`: each question's target drawn anew, §7.18) */
+  def trainEach[D, T](domain: Domain[D, T], data: D, each: Int => Vector[Case[T]], repo: String, out: Path,
+      epochs: Int, seed: Int = 5): Unit =
     Files.createDirectories(out)
     mlx.Mlx.randomSeed(seed)
     val dir = directory(repo)
     val chat = Chat.load(dir); val loaded = Model.load(dir, mapped = true); val tok = chat.tokenizer
     val newline = tok.encode("\n").head
-    val examples = cases.map { c =>
+    def examples(cases: Vector[Case[T]]) = cases.map { c =>
       val prompt = chat.prompt(Vector(msg("system", domain.system(data)), msg("user", domain.user(data, c.text))),
         Nil, Map("enable_thinking" -> false))
       (prompt, Reader.lines(domain, data, c.text, c.meant).flatMap(l => tok.encode(l) :+ newline).toArray)
@@ -96,9 +100,9 @@ object OnGpu:
     val t0 = System.nanoTime()
     for e <- 1 to epochs do
       var sum = 0f; var k = 0
-      for (prompt, answer) <- rnd.shuffle(examples) do
+      for (prompt, answer) <- rnd.shuffle(examples(each(e))) do
         sum += lora.step(prompt ++ answer, prompt.length); k += 1
-      println(f"epoch $e: ${examples.size} examples, mean loss ${sum / math.max(1, k)}%.4f " +
+      println(f"epoch $e: $k examples, mean loss ${sum / math.max(1, k)}%.4f " +
         f"(${(System.nanoTime() - t0) / 1e9}%.0f s)")
     lora.save(out.resolve("adapter.safetensors").toString)
     lora.close(); loaded.close()

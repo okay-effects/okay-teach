@@ -52,6 +52,7 @@ object Teach:
       |  merge <book.txt> <a> <b> <out.txt> [cases.jsonl out.jsonl]  two sections one meaning
       |  contrast <book.txt> <run> [pairs] [n]           confused pairs (on questions apart) taught by contrast
       |  measure <book.txt|domain|spec.json> <sealed.tsv|-> <adapter|a,b,…|-> <cases.jsonl> [out]  first + in two; several vote
+      |  distil <domain> <cases.jsonl> <a1,a2,…> <out> [epochs] [label share]  the vote taught to one (§7.18)
       |  clean <domain> <cases.jsonl> <a1,a2,…> <out.jsonl>  labels kept where the vote agrees (§7.17)
       |  check <spec.json> <file.tsv>                       a spec and a question file checked: no GPU
       |  lesson <domain|spec.json> <n> <epochs> <sealed.tsv> [out]
@@ -102,6 +103,8 @@ object Teach:
       else domains.getOrElse(args(1), sys.error(s"no domain ${args(1)}; known: ${domains.keys.mkString(", ")}"))
     args(0) match
       case "check" => check(t, Path.of(args(2)))
+      case "distil" => distil(t, Path.of(args(2)), args(3).split(",").toVector.map(Path.of(_)), Path.of(args(4)),
+        args.lift(5).fold(2)(_.toInt), args.lift(6).fold(0.5)(_.toDouble))
       case "clean" => clean(t, Path.of(args(2)), args(3).split(",").toVector.map(Path.of(_)), Path.of(args(4)))
       case "write" => val _ = write(t, args(2).toInt, Path.of(args(3)))
       case "train" =>
@@ -445,6 +448,23 @@ object Teach:
     val all = sealedCases.indices.filter(i => voted(i).votes == 2 * adapters.size)
     println(s"voted by ${adapters.size}: right $right of ${sealedCases.size}, in two $two; all agreed on " +
       s"${all.size}, right ${all.count(i => voted(i).first.contains(sealedCases(i).meant))}")
+
+  /**
+   * `distil <domain> <cases.jsonl> <a1,a2,…> <out dir> [epochs] [label share]` — THE VOTE DISTILLED INTO ONE ADAPTER
+   * (§7.18): the adapters read the teacher's questions; each question's target is half its label, half the votes
+   * (`Vote.target`), drawn anew each epoch (`OnGpu.trainEach`). Never on a sealed set (theory L1)
+   */
+  def distil[D, T](t: Taught[D, T], file: Path, adapters: Vector[Path], out: Path, epochs: Int, share: Double): Unit =
+    val cs = cases(t, file)
+    val reads = adapters.map { a =>
+      val gpu = OnGpu.Gpu(model, Some(a))
+      try OnGpu.read(t.domain, t.data, cs, gpu) finally gpu.close() }
+    val targets = cs.indices.map(i => Vote.target(cs(i).meant, reads.map(rs => (rs(i).meaning, rs(i).second)), share))
+    println(s"${cs.size} questions; the label's mean share ${
+      cs.indices.map(i => targets(i).find(_._1 == cs(i).meant).fold(0.0)(_._2)).sum / cs.size}")
+    val rnd = scala.util.Random(11)
+    OnGpu.trainEach(t.domain, t.data, _ => cs.indices.toVector.map(i => cs(i).copy(meant = Vote.draw(targets(i),
+      rnd.nextDouble()))), model, out, epochs)
 
   /**
    * `clean <domain> <cases.jsonl> <a1,a2,…> <out.jsonl>` — LABELS CLEANED BY A VOTE (§7.17): the adapters read the

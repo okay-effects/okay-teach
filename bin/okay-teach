@@ -13,6 +13,8 @@ if [ ! -f $cp ] || [ -n "$(find core equations mlx domains build.sbt -newer $cp 
     2>/dev/null | head -1)" ]; then
   mkdir -p target
   echo "okay-teach: building the classpath (once after a change)…" >&2
+  # compiled first: an export alone gave the OLD classes when the compile failed (T25)
+  sbt -batch -error "domains/compile" >&2 || { rm -f $cp; echo "okay-teach: the build failed" >&2; exit 1; }
   sbt -batch -error "export domains/Runtime/fullClasspath" | tail -1 > $cp
 fi
 lib=${MLX_SCALA_LIB:-$root/../mlx-scala/native-lib/out/lib}

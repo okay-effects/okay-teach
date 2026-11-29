@@ -19,3 +19,20 @@ object Vote:
     // the most voted first; a tie goes to the meaning read first by the first reader
     val ranked = votes.sortBy(-_._2)
     Voted(ranked.headOption.map(_._1), ranked.lift(1).map(_._1), ranked.headOption.fold(0)(_._2), 3 * readings.size)
+
+  /**
+   * A VOTE AS A TARGET (§7.18, distillation): the label's share, the rest the readers' votes in proportion (2 a best
+   * reading, 1 a runner-up). One reader is taught on these by drawing a question's target anew each epoch — the
+   * expected gradient that of the weighted loss, with the loss the trainer has
+   */
+  def target[T](label: T, readings: Vector[(Option[T], Option[T])], labelShare: Double = 0.5): Vector[(T, Double)] =
+    val votes = readings.flatMap((a, b) => a.map(_ -> 2.0).toVector ++ b.map(_ -> 1.0).toVector)
+    val all = votes.map(_._2).sum
+    val parts = (label -> (if all == 0 then 1.0 else labelShare)) +:
+      (if all == 0 then Vector.empty else votes.map((m, v) => m -> (1 - labelShare) * v / all))
+    parts.groupMapReduce(_._1)(_._2)(_ + _).toVector.sortBy(-_._2)
+
+  /** one meaning drawn from a target by `u` in [0, 1) */
+  def draw[T](target: Vector[(T, Double)], u: Double): T =
+    val cum = target.scanLeft(0.0)(_ + _._2).tail
+    target(math.max(0, cum.indexWhere(u < _)) min (target.size - 1))._1
