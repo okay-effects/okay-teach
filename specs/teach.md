@@ -457,7 +457,8 @@ dropped: "half of the income excluded" read as "joint filing" 21, "children" rea
 
 One adapter on the 1031, 2 epochs: **144** of 192, in two 160, and a bar at 0.697 answers 25 with none wrong. The
 cleaning wins back what the extra questions lost (124–132 → 144), but it does not beat 387 questions alone (145), and
-does not reach the vote. The vote's gain is in its diversity, not in cleaner labels.
+does not reach the vote; 3 epochs read fewer (139, no bar holds). The vote's gain is in its diversity, not in cleaner
+labels.
 
 A trap found on the way: training's `adapter.safetensors` (mlx-scala's names) loads without an error and changes
 nothing; the reader then reads untaught (13 of 192). `OnGpu.readerFile` now always loads the page's

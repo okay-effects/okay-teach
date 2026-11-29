@@ -395,7 +395,7 @@ The queue, in order. `[~]` in progress, `[x]` done (with its outcome), `[ ]` nex
   reader taught on the small writer's questions vs on the 35B's.
 - **Done when**: a chapter's reader taught entirely from a small writer's questions passes the gate (L4, L7 clearly).
 
-- [~] **T24 one adapter as good as the vote (tax rules)** — the page can carry one 0.6B adapter, not three.
+- [x] **T24 one adapter as good as the vote (tax rules)** — the page can carry one 0.6B adapter, not three.
 - **Why**: on okay-tax's 192 sealed questions the vote of three adapter-387 reads 151, one adapter-387 145; adapters
   taught on all 1187 of the teacher's questions read only 124–132 — more questions, worse reader: suspect slips in
   the 800 questions of the second ask (labels the passage did not mean).
@@ -407,3 +407,6 @@ The queue, in order. `[~]` in progress, `[x]` done (with its outcome), `[ ]` nex
   cleaning only says something about the 800.
 - **Done when**: one adapter ≥ 151 on the sealed set (then republish okay-tax's page with it), or the negative
   result recorded in §7.17.
+- **Outcome** (§7.17): negative. Cleaned 1031 of 1187; one adapter 144 (2 epochs), 139 (3 epochs) — not above
+  adapter-387's 145, the page keeps it. Found and fixed: training's adapter.safetensors loaded silently untaught
+  (OnGpu.readerFile). Left in BACKLOG: one adapter taught on the vote's readings (distillation).

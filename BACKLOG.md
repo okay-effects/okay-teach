@@ -22,3 +22,7 @@ Can-wait work, each with why and what would promote it to the SPRINT.
 
 - **A released competence of several adapters** (§7.8): the Release writes one adapter; a vote of 4 seeds gains 7.5
   first. Release the set and let the page read with all (cost: 4 readings a question). Measure on a phone first.
+
+- **Distil the vote into one adapter** (after T24): the three adapter-387 read 151 together, one 145. Teach one adapter
+  on the vote's soft readings (first 2/3, runner-up 1/3) of the teacher's questions rather than on their labels — needs
+  a weighted loss in OnGpu.train. Worth it only if the page must stay one adapter.
