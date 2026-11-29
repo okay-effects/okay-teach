@@ -23,6 +23,18 @@ object OnGpu:
     Models.snapshot(repo).orElse(Some(Path.of(repo)).filter(Files.isDirectory(_)))
       .getOrElse(sys.error(s"$repo not in the cache"))
 
+  /**
+   * the adapter file a reading loads: the page's `reader.adapter.safetensors`. Training's own `adapter.safetensors`
+   * (mlx-scala's names) loads WITHOUT an error and changes nothing — the reader then reads untaught (T24: 13 of 192,
+   * not 145) — so a directory or that file is taken to the page's file beside it
+   */
+  def readerFile(a: Path): Path =
+    val dir = if Files.isDirectory(a) then a else a.getParent
+    val page = Option(dir).map(_.resolve("reader.adapter.safetensors"))
+    if Files.isDirectory(a) || a.getFileName.toString == "adapter.safetensors" then
+      page.filter(Files.exists(_)).getOrElse(sys.error(s"$a: no reader.adapter.safetensors beside it"))
+    else a
+
   /** a reading on the GPU: the model, the adapter if any; `close` when done */
   final class Gpu(repo: String, adapter: Option[Path]) extends Reading:
     given ExecutionContext = ExecutionContext.parasitic
@@ -31,7 +43,7 @@ object OnGpu:
     private val config = Qwen3Config.parse(Files.readString(dir.resolve("config.json")))
     private val tok = Tokenizer.fromJson(Json.fromText(Files.readString(dir.resolve("tokenizer.json"))))
     private val model = adapter.fold(Qwen3Compute(OnMlx(), st, config)) { a =>
-      val adapted = Adapted(OnMlx(), st, Safetensors(Files.readAllBytes(a)))
+      val adapted = Adapted(OnMlx(), st, Safetensors(Files.readAllBytes(readerFile(a))))
       val m = Qwen3Compute(adapted, adapted.tensors, config); adapted.releaseSources(); m }
     private val on = OnQwen(model, tok, config.layers)
     def answer[X](op: Read[X]): X = Await.result(on.answer(op), 10.minutes)
