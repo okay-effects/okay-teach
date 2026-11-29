@@ -463,3 +463,15 @@ labels.
 A trap found on the way: training's `adapter.safetensors` (mlx-scala's names) loads without an error and changes
 nothing; the reader then reads untaught (13 of 192). `OnGpu.readerFile` now always loads the page's
 `reader.adapter.safetensors`, given a directory or either file.
+
+### 7.18 The vote distilled by drawn targets (2026-11-30, negative)
+
+`okay-teach distil`: each of the 1187 teacher's questions gets a target half its label, half the three adapter-387's
+votes (2 a best reading, 1 a runner-up; `Vote.target`), and each epoch draws one meaning from it (`OnGpu.trainEach`) —
+the expected gradient of the weighted loss with the loss the trainer has. The label's mean share came to 0.78. One
+adapter, 2 epochs: **92** of 192 (in two 120), against 145 for adapter-387 alone and 151 for the vote.
+
+A drawn target is a wrong answer taught as right about one time in five: the reader learns the runner-ups as answers
+and its first reading falls apart (neighbours swap: lump.health ↔ scale.health, family4 ↔ children). Soft knowledge
+needs a loss over the options' probabilities (a listwise loss toward the vote's distribution), not hard draws; with
+mlx-scala's loss as it is, the page keeps adapter-387.

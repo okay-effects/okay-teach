@@ -26,3 +26,5 @@ Can-wait work, each with why and what would promote it to the SPRINT.
 - **Distil the vote into one adapter** (after T24): the three adapter-387 read 151 together, one 145. Teach one adapter
   on the vote's soft readings (first 2/3, runner-up 1/3) of the teacher's questions rather than on their labels — needs
   a weighted loss in OnGpu.train. Worth it only if the page must stay one adapter.
+  - Tried 2026-11-30 by drawn targets (§7.18): 92 of 192 — hard draws teach runner-ups as answers. Only a loss over
+    the options' probabilities (mlx-scala Lora.Choice with a target distribution) is still worth a try.
