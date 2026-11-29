@@ -394,3 +394,16 @@ The queue, in order. `[~]` in progress, `[x]` done (with its outcome), `[ ]` nex
   laws as the 35B's is, and measured by what the reader trained on it reaches on the sealed set). Compare per chapter:
   reader taught on the small writer's questions vs on the 35B's.
 - **Done when**: a chapter's reader taught entirely from a small writer's questions passes the gate (L4, L7 clearly).
+
+- [~] **T24 one adapter as good as the vote (tax rules)** — the page can carry one 0.6B adapter, not three.
+- **Why**: on okay-tax's 192 sealed questions the vote of three adapter-387 reads 151, one adapter-387 145; adapters
+  taught on all 1187 of the teacher's questions read only 124–132 — more questions, worse reader: suspect slips in
+  the 800 questions of the second ask (labels the passage did not mean).
+- **How**: `okay-teach clean tax-rules runs/p1-tax/cases.jsonl <three adapter-387> runs/t24-tax/cases.clean.jsonl`
+  (Teach.clean, §7.17): keep a question when the vote's first reading is its label; then
+  `okay-teach train tax-rules runs/t24-tax/cases.clean.jsonl runs/t24-tax/adapter-clean 2`, measure with
+  `okay-teach measure tax-rules ../okay-tax/data/heldout.tsv <adapter> <cases>`. Log runs/t24-clean.log.
+- **Gotcha**: the 387 adapters were taught on 387 of these 1187, so they agree with those by construction; the
+  cleaning only says something about the 800.
+- **Done when**: one adapter ≥ 151 on the sealed set (then republish okay-tax's page with it), or the negative
+  result recorded in §7.17.

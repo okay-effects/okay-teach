@@ -52,6 +52,7 @@ object Teach:
       |  merge <book.txt> <a> <b> <out.txt> [cases.jsonl out.jsonl]  two sections one meaning
       |  contrast <book.txt> <run> [pairs] [n]           confused pairs (on questions apart) taught by contrast
       |  measure <book.txt|domain|spec.json> <sealed.tsv|-> <adapter|a,b,…|-> <cases.jsonl> [out]  first + in two; several vote
+      |  clean <domain> <cases.jsonl> <a1,a2,…> <out.jsonl>  labels kept where the vote agrees (§7.17)
       |  check <spec.json> <file.tsv>                       a spec and a question file checked: no GPU
       |  lesson <domain|spec.json> <n> <epochs> <sealed.tsv> [out]
       |  drive <domain|spec.json> <sealed.tsv> [standard|model] [out]
@@ -101,6 +102,7 @@ object Teach:
       else domains.getOrElse(args(1), sys.error(s"no domain ${args(1)}; known: ${domains.keys.mkString(", ")}"))
     args(0) match
       case "check" => check(t, Path.of(args(2)))
+      case "clean" => clean(t, Path.of(args(2)), args(3).split(",").toVector.map(Path.of(_)), Path.of(args(4)))
       case "write" => val _ = write(t, args(2).toInt, Path.of(args(3)))
       case "train" =>
         // OKAY_TEACH_BALANCE=1: each meaning cut to the median count (Balance, §7.11)
@@ -443,3 +445,22 @@ object Teach:
     val all = sealedCases.indices.filter(i => voted(i).votes == 2 * adapters.size)
     println(s"voted by ${adapters.size}: right $right of ${sealedCases.size}, in two $two; all agreed on " +
       s"${all.size}, right ${all.count(i => voted(i).first.contains(sealedCases(i).meant))}")
+
+  /**
+   * `clean <domain> <cases.jsonl> <a1,a2,…> <out.jsonl>` — LABELS CLEANED BY A VOTE (§7.17): the adapters read the
+   * teacher's own questions; a question is kept when the vote's first reading is its label, or when no adapter read
+   * it at all. What is dropped is counted by (label, read) — a teacher's slip and a hard question look alike here,
+   * so the cleaned corpus is measured, never assumed better. Never on a sealed set (theory L1)
+   */
+  def clean[D, T](t: Taught[D, T], file: Path, adapters: Vector[Path], out: Path): Unit =
+    val lines = Files.readAllLines(file).asScala.toVector.filterNot(l => l.isBlank || l.startsWith("#"))
+    val cs = cases(t, file)
+    val reads = adapters.map { a =>
+      val gpu = OnGpu.Gpu(model, Some(a))
+      try OnGpu.read(t.domain, t.data, cs, gpu) finally gpu.close() }
+    val voted = cs.indices.map(i => Vote.of(reads.map(rs => (rs(i).meaning, rs(i).second))))
+    val kept = cs.indices.filter(i => voted(i).first.forall(_ == cs(i).meant))
+    Files.writeString(out, kept.map(lines).mkString("", "\n", "\n"))
+    println(s"kept ${kept.size} of ${cs.size} → $out; dropped, as label read as:")
+    cs.indices.filterNot(kept.contains).groupBy(i => (t.show(cs(i).meant), voted(i).first.fold("-")(t.show)))
+      .toVector.sortBy(-_._2.size).take(15).foreach { case ((a, b), v) => println(s"  $a read as $b — ${v.size}") }
