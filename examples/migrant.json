@@ -1,0 +1,20 @@
+{
+  "name": "migrant",
+  "system": "You read a foreigner's question about living in Poland into the one part of the assistant that answers it, a line: area: TITLE.\narea: The CUKR card for Ukrainians with the UKR status: applying for it, and what follows the application\narea: I have come to Poland: entry, visas, visa-free stay, the first steps\narea: PESEL and the PESEL UKR status\narea: The single permit: temporary residence and work\narea: Permanent residence (pobyt stały)\narea: The EU long-term resident card",
+  "languages": ["en", "pl", "ru", "uk"],
+  "holes": [
+    {
+      "key": "area",
+      "kind": "enum",
+      "options": ["cukr", "arrival", "pesel", "work", "permanent", "eu-resident"],
+      "shown": {
+        "cukr": "The CUKR card for Ukrainians with the UKR status: applying for it, and what follows the application",
+        "arrival": "I have come to Poland: entry, visas, visa-free stay, the first steps",
+        "pesel": "PESEL and the PESEL UKR status",
+        "work": "The single permit: temporary residence and work",
+        "permanent": "Permanent residence (pobyt stały)",
+        "eu-resident": "The EU long-term resident card"
+      }
+    }
+  ]
+}
