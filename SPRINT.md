@@ -411,7 +411,7 @@ The queue, in order. `[~]` in progress, `[x]` done (with its outcome), `[ ]` nex
   adapter-387's 145, the page keeps it. Found and fixed: training's adapter.safetensors loaded silently untaught
   (OnGpu.readerFile). Left in BACKLOG: one adapter taught on the vote's readings (distillation).
 
-- [~] **T26 a small writer taught on the 35B's questions** — the last big model in the loop is the writer.
+- [x] **T26 a small writer taught on the 35B's questions** — the last big model in the loop is the writer.
 - **Why**: the small loop's 4B writes untaught; tax rules then reach 125 of 192 against 141 with the 35B's questions.
 - **How**: `okay-teach writer-train <out> <epochs> <domain> <replies.txt> [<domain> <replies.txt>…]`
   (domains/Writer.scala): each `--- lang` block of a 35B replies file beside its task (`Teacher.task`, rebuilt from the
@@ -424,3 +424,6 @@ The queue, in order. `[~]` in progress, `[x]` done (with its outcome), `[ ]` nex
 - **Done when**: the taught 4B's questions teach a reader ≥ the 35B's − 5 on the 192, or the negative recorded (§7.19).
 
 - [ ] **T27 the taught reader in okay-migrant** — after T26 (one GPU).
+- **T26 outcome** (§7.19): not yet. Taught 4B writer → reader 119 of 192; untaught 4B 115; the 35B 144. It writes
+  fewer questions (stops short of n) and was taught on 228 tasks only. Left in BACKLOG: the writer on all the 35B's
+  replies, n kept exact, more epochs.

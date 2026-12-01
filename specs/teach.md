@@ -475,3 +475,21 @@ A drawn target is a wrong answer taught as right about one time in five: the rea
 and its first reading falls apart (neighbours swap: lump.health ↔ scale.health, family4 ↔ children). Soft knowledge
 needs a loss over the options' probabilities (a listwise loss toward the vote's distribution), not hard draws; with
 mlx-scala's loss as it is, the page keeps adapter-387.
+
+### 7.19 A small writer taught on the 35B's questions (2026-12-01, SPRINT T26)
+
+`okay-teach writer-train`: Qwen3-4B-4bit + LoRA (rank 16, 2 epochs) on 228 tasks of the teacher (`Teacher.task`
+rebuilt) with the 35B's replies — tax rules asked 4 and 8 a language, residence; served by okay-mlx as
+`mlx-community/Qwen3-4B-4bit+tax-writer`. One recipe for all writers: 8 a language a rule, a reader 2 epochs, the 192:
+
+| writer | questions kept | reader right of 192 | in two |
+|---|---|---|---|
+| the 35B (p1-tax cases.2-n8) | 800 | 144 | 163 |
+| 4B taught on the 35B's | 670 | 119 | 137 |
+| 4B untaught | 793 | 115 | 138 |
+
+The taught writer copies little (40 of its 665 questions are the 35B's word for word) but writes fewer — Polish 140
+of 200: taught on replies of 4 and of 8 lines, it often stops short of 8. Its questions teach a little better than
+the untaught 4B's (+4, one seed: within noise) and far below the 35B's (−25). The loss was still 0.90 after two epochs;
+228 tasks are few. Next for a writer: every reply of the 35B there is (books, residence, valid sets: ~30 thousand
+lines), more epochs, n as the task asks it (a reply cut or padded to n lines) — measured the same way.

@@ -28,3 +28,7 @@ Can-wait work, each with why and what would promote it to the SPRINT.
   a weighted loss in OnGpu.train. Worth it only if the page must stay one adapter.
   - Tried 2026-11-30 by drawn targets (§7.18): 92 of 192 — hard draws teach runner-ups as answers. Only a loss over
     the options' probabilities (mlx-scala Lora.Choice with a target distribution) is still worth a try.
+
+- **A small writer, second try** (after T26, §7.19): teach Qwen3-4B on every 35B replies file (books via
+  `BookLoop.load`, residence, tax, valid sets) with each reply cut to n lines, 3–4 epochs; measure as T26 (8 a
+  language a rule, reader 2 epochs, the 192). Done when its questions teach a reader within 5 of the 35B's 144.
