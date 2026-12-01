@@ -410,3 +410,17 @@ The queue, in order. `[~]` in progress, `[x]` done (with its outcome), `[ ]` nex
 - **Outcome** (§7.17): negative. Cleaned 1031 of 1187; one adapter 144 (2 epochs), 139 (3 epochs) — not above
   adapter-387's 145, the page keeps it. Found and fixed: training's adapter.safetensors loaded silently untaught
   (OnGpu.readerFile). Left in BACKLOG: one adapter taught on the vote's readings (distillation).
+
+- [~] **T26 a small writer taught on the 35B's questions** — the last big model in the loop is the writer.
+- **Why**: the small loop's 4B writes untaught; tax rules then reach 125 of 192 against 141 with the 35B's questions.
+- **How**: `okay-teach writer-train <out> <epochs> <domain> <replies.txt> [<domain> <replies.txt>…]`
+  (domains/Writer.scala): each `--- lang` block of a 35B replies file beside its task (`Teacher.task`, rebuilt from the
+  domain, the meaning, the passage, the language, n from the file name) → LoRA on Qwen3-4B-4bit (answer + <|im_end|>).
+  The adapter goes to ~/.okay-mlx/adapters/<name>/mlx-community--Qwen3-4B-4bit.safetensors; okay-mlx serves it as
+  `WRITER_MODEL=mlx-community/Qwen3-4B-4bit+<name>`. Measure: write 8 a language a rule (tax), reader 2 epochs, sealed
+  192 — untaught 4B vs taught 4B vs the 35B's cases.2-n8 (same recipe). Also count verbatim copies of its training.
+- **Gotcha**: the writer is taught on tax questions and measured on tax: in-domain by design (a product's writer);
+  copies are counted so a copy machine is seen.
+- **Done when**: the taught 4B's questions teach a reader ≥ the 35B's − 5 on the 192, or the negative recorded (§7.19).
+
+- [ ] **T27 the taught reader in okay-migrant** — after T26 (one GPU).
