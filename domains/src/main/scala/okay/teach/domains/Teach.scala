@@ -48,6 +48,7 @@ object Teach:
       |  mcp                                                the model's door: these steps as MCP tools over stdio
       |  book <book.txt> [out] [model|standard]               the book loop: sections → a lesson the model drives
       |  teacher-train <out> <epochs> <decisions.jsonl>…   a small teacher taught the 35B's decisions (T7)
+      |  writer-train <out> <epochs> <domain> <replies.txt> […]  a small writer taught the 35B's questions (T26)
       |  teacher-measure <adapter|-> <decisions.jsonl>…   its agreement with the 35B
       |  merge <book.txt> <a> <b> <out.txt> [cases.jsonl out.jsonl]  two sections one meaning
       |  contrast <book.txt> <run> [pairs] [n]           confused pairs (on questions apart) taught by contrast
@@ -71,6 +72,8 @@ object Teach:
       SmallTeacher.train(Path.of(args(1)), args(2).toInt, args.drop(3).toSeq.map(Path.of(_)))
     else if args(0) == "teacher-measure" then
       SmallTeacher.measure(Option.when(args(1) != "-")(Path.of(args(1))), args.drop(2).toSeq.map(Path.of(_)))
+    else if args(0) == "writer-train" then Writer.train(Path.of(args(1)), args(2).toInt,
+      args.drop(3).toSeq.grouped(2).map(p => taught(p(0)) -> Path.of(p(1))).toSeq)
     else if args(0) == "merge" then merge(Path.of(args(1)), args(2), args(3), Path.of(args(4)),
       Option.when(args.length > 6)(Path.of(args(5)) -> Path.of(args(6))))
     else if args(0) == "contrast" then
@@ -97,10 +100,14 @@ object Teach:
     Taught(spec.domain, Map.empty, meanings, spec.system, m => space.say(Map.empty, m, "en"),
       w => space.parse(Map.empty, w, "en").getOrElse(sys.error(s"not a meaning of ${spec.name}: $w")))
 
+  /** a domain by name: a JSON spec, a book, or one of `domains` */
+  def taught(name: String): Taught[?, ?] =
+    if name.endsWith(".json") then fromSpec(Path.of(name))
+    else if name.endsWith(".txt") then BookLoop.load(Path.of(name))._1
+    else domains.getOrElse(name, sys.error(s"no domain $name; known: ${domains.keys.mkString(", ")}"))
+
   private def main1(args: Array[String]): Unit =
-    val t: Taught[?, ?] = if args(1).endsWith(".json") then fromSpec(Path.of(args(1)))
-      else if args(1).endsWith(".txt") then BookLoop.load(Path.of(args(1)))._1
-      else domains.getOrElse(args(1), sys.error(s"no domain ${args(1)}; known: ${domains.keys.mkString(", ")}"))
+    val t = taught(args(1))
     args(0) match
       case "check" => check(t, Path.of(args(2)))
       case "distil" => distil(t, Path.of(args(2)), args(3).split(",").toVector.map(Path.of(_)), Path.of(args(4)),

@@ -107,3 +107,29 @@ object OnGpu:
     lora.save(out.resolve("adapter.safetensors").toString)
     lora.close(); loaded.close()
     okay.llm.mlx.AdapterExport.write(out.resolve("adapter.safetensors"), out.resolve("reader.adapter.safetensors"))
+
+  /**
+   * A WRITER TAUGHT (T26): plain supervised LoRA — each example a user's task (the chat template, thinking off) and
+   * the answer to learn, ended by <|im_end|> so the writer stops. Same recipe as `train` (rank 16, lr 2e-4). Writes
+   * `<out>/adapter.safetensors` (mlx-scala's, what okay-mlx serves as `<repo>+<name>`)
+   */
+  def trainText(examples: Vector[(String, String)], repo: String, out: Path, epochs: Int, seed: Int = 5): Unit =
+    Files.createDirectories(out)
+    mlx.Mlx.randomSeed(seed)
+    val dir = directory(repo)
+    val chat = Chat.load(dir); val loaded = Model.load(dir, mapped = true); val tok = chat.tokenizer
+    val end = tok.id("<|im_end|>")
+    require(end >= 0, s"$repo: no <|im_end|>")
+    val ids = examples.map((task, answer) =>
+      (chat.prompt(Vector(msg("user", task)), Nil, Map("enable_thinking" -> false)), tok.encode(answer) :+ end))
+    val lora = Lora(loaded.asInstanceOf[Adaptable], rank = 16, projs = Seq("q", "k", "v", "o", "gate", "up", "down"),
+      lr = 2e-4f)
+    val rnd = scala.util.Random(seed)
+    val t0 = System.nanoTime()
+    for e <- 1 to epochs do
+      var sum = 0f; var k = 0
+      for (prompt, answer) <- rnd.shuffle(ids) do
+        sum += lora.step(prompt ++ answer, prompt.length); k += 1
+      println(f"epoch $e: $k examples, mean loss ${sum / math.max(1, k)}%.4f (${(System.nanoTime() - t0) / 1e9}%.0f s)")
+    lora.save(out.resolve("adapter.safetensors").toString)
+    lora.close(); loaded.close()
