@@ -493,3 +493,14 @@ of 200: taught on replies of 4 and of 8 lines, it often stops short of 8. Its qu
 the untaught 4B's (+4, one seed: within noise) and far below the 35B's (−25). The loss was still 0.90 after two epochs;
 228 tasks are few. Next for a writer: every reply of the 35B there is (books, residence, valid sets: ~30 thousand
 lines), more epochs, n as the task asks it (a reply cut or padded to n lines) — measured the same way.
+
+### 7.20 The taught reader carried to okay-migrant (2026-12-02, SPRINT T27)
+
+okay-migrant's six areas (CUKR, arrival, PESEL, the single permit, permanent residence, the EU resident) as a domain
+(`examples/migrant.json`), 48 sealed questions written by hand before any lesson. The 35B drove the lesson: 93
+questions → 44 of 48, 285 → 48 (the vote), 470 → 47, the questions apart 46 of 48, released (words 33, untaught 12).
+The page takes the released competence's first adapter (the rule, not the best on the sealed set — choosing by it
+would tune on it): alone 47 of 48. In okay-migrant's page, in Chromium on WebGPU, it reads 47 of 48 — the same miss
+("I'm Ukrainian with UKR status, can I now get the new three year card…" read as the single permit), the first
+reading 12 s with the model's load, then 0.3 s. A small domain with distinct areas is learned in one lesson; the
+tax rules' 24 neighbours are where a reader stays short.

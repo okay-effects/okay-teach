@@ -423,7 +423,7 @@ The queue, in order. `[~]` in progress, `[x]` done (with its outcome), `[ ]` nex
   copies are counted so a copy machine is seen.
 - **Done when**: the taught 4B's questions teach a reader ≥ the 35B's − 5 on the 192, or the negative recorded (§7.19).
 
-- [ ] **T27 the taught reader in okay-migrant** — after T26 (one GPU).
+- [x] **T27 the taught reader in okay-migrant** (§7.20): released 47 of 48 (words 33); the page reads 47 of 48 on WebGPU; okay-migrant SPRINT 8 done, the page not published yet (the owner's OK).
 - **T26 outcome** (§7.19): not yet. Taught 4B writer → reader 119 of 192; untaught 4B 115; the 35B 144. It writes
   fewer questions (stops short of n) and was taught on 228 tasks only. Left in BACKLOG: the writer on all the 35B's
   replies, n kept exact, more epochs.
