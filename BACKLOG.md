@@ -32,3 +32,7 @@ Can-wait work, each with why and what would promote it to the SPRINT.
 - **A small writer, second try** (after T26, §7.19): teach Qwen3-4B on every 35B replies file (books via
   `BookLoop.load`, residence, tax, valid sets) with each reply cut to n lines, 3–4 epochs; measure as T26 (8 a
   language a rule, reader 2 epochs, the 192). Done when its questions teach a reader within 5 of the 35B's 144.
+
+- **One reader-in-the-page, not three copies**: okay-invest's ReaderInPage → okay-tax's RuleReaderInPage →
+  okay-migrant's AreaReaderInPage are one loader (model parts, adapter cache, progress, device) with another program
+  read. Move it into okay-llm (qwen-browser: `ReaderInPage(model, adapter, cache)(program)`) and republish 0.1.0.
