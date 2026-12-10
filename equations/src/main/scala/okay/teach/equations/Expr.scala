@@ -159,7 +159,7 @@ object Expr:
 
   /** a number from a double: the decimal it prints, exactly (inexact, the caller says so) */
   private def fromDouble(x: Double): Either[String, Rational] =
-    if x.isNaN || x.isInfinite then Left(s"not a number ($x)") else Right(Rational.of(BigDecimal(x)))
+    if x.isNaN || x.isInfinite then Left(s"not a number ($x)") else Right(Rational.of(BigDecimal(x, java.math.MathContext(15))))
 
   /** a power with a non-integer exponent: a root when it is a fraction of an exact root, else by doubles */
   private def power(a: Rational, b: Rational): Either[String, (Rational, Boolean)] =
