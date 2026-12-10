@@ -33,7 +33,7 @@ lazy val core = crossProject(JVMPlatform, JSPlatform).crossType(CrossType.Pure).
       "io.github.okay-effects" %%% "okay-llm-read" % "0.1.0", munit.value))
 
 /** THE EQUATIONS ENGINE (specs/equations.md): quantities, laws as data, the solver — no dependency; JVM and Scala.js */
-lazy val equations = crossProject(JVMPlatform, JSPlatform).crossType(CrossType.Pure).in(file("equations"))
+lazy val equations = crossProject(JVMPlatform, JSPlatform, NativePlatform).crossType(CrossType.Pure).in(file("equations"))
   .settings(name := "okay-teach-equations", libraryDependencies += munit.value)
 
 /** ON APPLE'S GPU: the reading answered by okay-llm's Qwen3 on MLX (the page's numbers), a LoRA trained on the

@@ -10,6 +10,12 @@ enum Expr:
   case Div(a: Expr, b: Expr)
   case Pow(a: Expr, k: Int)
   case Sqrt(a: Expr)
+  /** a number with its unit, `100[km/h]`: the value is in coherent SI units */
+  case Lit(q: Quantity)
+  /** a function of its arguments: `sin`, `cos`, `ln`, `exp`, `abs`, `min`, `max`, `pi`, ... */
+  case Call(name: String, args: Vector[Expr])
+  /** a power with any exponent: exact when it is an integer */
+  case PowE(a: Expr, b: Expr)
 
   def vars: Vector[String] = this match
     case Var(n) => Vector(n)
@@ -20,6 +26,9 @@ enum Expr:
     case Div(a, b) => a.vars ++ b.vars
     case Pow(a, _) => a.vars
     case Sqrt(a) => a.vars
+    case Lit(_) => Vector.empty
+    case Call(_, as) => as.flatMap(_.vars)
+    case PowE(a, b) => a.vars ++ b.vars
 
   override def toString: String = this match
     case Var(n) => n
@@ -30,40 +39,79 @@ enum Expr:
     case Div(a, b) => s"$a / $b"
     case Pow(a, k) => s"$a^$k"
     case Sqrt(a) => s"sqrt($a)"
+    case Lit(q) => s"${q.value.show()}[${q.dim}]"
+    case Call(n, as) => s"$n(${as.mkString(", ")})"
+    case PowE(a, b) => s"$a^($b)"
 
 object Expr:
-  /** an expression as written: `s / t`, `v0 + a * t`, `0.5 * a * t^2`, `sqrt(2 * g * h)` */
+  private val token =
+    """\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|\d+,\d+|\$?[A-Za-z_][A-Za-z0-9_]*|\[[^\]]*\]|[-+*/^(),°=]""".r
+
+  /** an expression as written: `s / t`, `v0 + a * t`, `0.5 * a * t^2`, `sqrt(2 * g * h)`, `sin(30°)`, `5[V] / 100[ohm]`,
+   * `min($a, $b)`, `x^0.5`; `$id` is a variable like any other; a `,` between digits is a decimal comma outside calls */
   def parse(text: String): Either[String, Expr] =
-    val tokens = """\d+(?:[.,]\d+)?|[A-Za-z_][A-Za-z0-9_]*|[-+*/^()]""".r.findAllIn(text).toVector
+    val tokens = token.findAllIn(text).toVector
     var i = 0
     def peek = tokens.lift(i)
-    def take() = { val t = tokens(i); i += 1; t }
+    def take() = { val t = tokens.lift(i).getOrElse(sys.error("the expression ends too early")); i += 1; t }
+    def expect(t: String) = { val g = take(); if g != t then sys.error(s"`$t` expected, found `$g`") }
     def sum(): Expr =
       var e = product()
       while peek.exists(t => t == "+" || t == "-") do
         val op = take(); val b = product(); e = if op == "+" then Add(e, b) else Sub(e, b)
       e
     def product(): Expr =
-      var e = power()
+      var e = unary()
       while peek.exists(t => t == "*" || t == "/") do
-        val op = take(); val b = power(); e = if op == "*" then Mul(e, b) else Div(e, b)
+        val op = take(); val b = unary(); e = if op == "*" then Mul(e, b) else Div(e, b)
       e
+    def unary(): Expr =
+      if peek.contains("-") then { take(); Sub(Num(Rational.zero), unary()) }
+      else if peek.contains("+") then { take(); unary() }
+      else power()
     def power(): Expr =
       val b = atom()
       if peek.contains("^") then
         take()
-        val neg = peek.contains("-") && { take(); true }
-        val k = take().toIntOption.getOrElse(sys.error("a power needs an integer"))
-        Pow(b, if neg then -k else k)
+        val k = unary()
+        k match
+          case Num(r) if r.d == 1 && r.n.isValidInt => Pow(b, r.n.toInt)
+          case Sub(Num(z), Num(r)) if z.isZero && r.d == 1 && r.n.isValidInt => Pow(b, -r.n.toInt)
+          case _ => PowE(b, k)
       else b
+    def number(t: String): Expr =
+      val r = Rational.parse(t).getOrElse(sys.error(s"`$t` is not a number"))
+      peek match
+        case Some(u) if u.startsWith("[") =>
+          take()
+          val unit = u.drop(1).dropRight(1)
+          val q = Quantity.parse(s"$t $unit")
+            .getOrElse(sys.error(s"unknown unit `$unit`"))
+          Lit(q)
+        case Some("°") => take(); Call("radians", Vector(Num(r)))
+        case _ => Num(r)
     def atom(): Expr = take() match
-      case "(" => val e = sum(); if take() != ")" then sys.error("a ( without )"); e
-      case "-" => Sub(Num(Rational.zero), atom())
-      case "sqrt" => if take() != "(" then sys.error("sqrt needs ("); val e = sum(); take(); Sqrt(e)
-      case t if t.head.isDigit => Num(Rational.parse(t).get)
-      case t => Var(t)
+      case "(" => val e = sum(); expect(")"); e
+      case t if t.head.isDigit => number(t.replace(',', '.'))
+      case t if t.head.isLetter || t.head == '_' || t.head == '$' =>
+        val name = t.stripPrefix("$")
+        if t.head != '$' && peek.contains("(") then
+          take()
+          val args = Vector.newBuilder[Expr]
+          if !peek.contains(")") then
+            args += sum()
+            while peek.contains(",") do { take(); args += sum() }
+          expect(")")
+          val as = args.result()
+          if name == "sqrt" && as.size == 1 then Sqrt(as.head) else Call(name, as)
+        else if t.head != '$' && Expr.constants.contains(name) then Call(name, Vector.empty)
+        else Var(name)
+      case t => sys.error(s"unexpected `$t`")
     scala.util.Try { val e = sum(); if i != tokens.size then sys.error(s"left over: ${tokens.drop(i).mkString}"); e }
       .toEither.left.map(_.getMessage)
+
+  /** the named constants, which are inexact numbers */
+  val constants: Set[String] = Set("pi", "e")
 
   /** the value, and whether a step was inexact (a square root of a non-square) */
   def eval(e: Expr, values: Map[String, Rational]): Either[String, (Rational, Boolean)] = e match
@@ -80,6 +128,11 @@ object Expr:
       eval(a, values).flatMap((x, i) => if x.isZero && k < 0 then Left(s"zero to a negative power in $e")
         else Right((x.pow(k), i)))
     case Sqrt(a) => eval(a, values).flatMap((x, i) => sqrt(x).map((r, exact) => (r, i || !exact)))
+    case Lit(q) => Right((q.value, false))
+    case PowE(a, b) => for xi <- eval(a, values); yj <- eval(b, values); r <- power(xi._1, yj._1)
+      yield (r._1, xi._2 || yj._2 || r._2)
+    case Call(n, as) => as.foldLeft[Either[String, (Vector[Rational], Boolean)]](Right((Vector.empty, false))) { (acc, a) =>
+      for r <- acc; v <- eval(a, values) yield (r._1 :+ v._1, r._2 || v._2) }.flatMap((xs, i) => call(n, xs, e).map((r, ex) => (r, i || !ex)))
 
   private def two(a: Expr, b: Expr, values: Map[String, Rational])(f: (Rational, Rational) => Rational) =
     for xi <- eval(a, values); yj <- eval(b, values) yield (f(xi._1, yj._1), xi._2 || yj._2)
@@ -103,6 +156,48 @@ object Expr:
         val scale = BigInt(10).pow(30)
         Right((Rational(isqrt(x.n * x.d * scale * scale), x.d * scale), false))
 
+
+  /** a number from a double: the decimal it prints, exactly (inexact, the caller says so) */
+  private def fromDouble(x: Double): Either[String, Rational] =
+    if x.isNaN || x.isInfinite then Left(s"not a number ($x)") else Right(Rational.of(BigDecimal(x)))
+
+  /** a power with a non-integer exponent: a root when it is a fraction of an exact root, else by doubles */
+  private def power(a: Rational, b: Rational): Either[String, (Rational, Boolean)] =
+    if b.d == 1 && b.n.isValidInt then
+      if a.isZero && b.signum < 0 then Left("zero to a negative power") else Right((a.pow(b.n.toInt), false))
+    else if a.signum < 0 then Left(s"a negative number ($a) to the power $b")
+    else fromDouble(math.pow(a.toBigDecimal.toDouble, b.toBigDecimal.toDouble)).map((_, true))
+
+  private val unary: Map[String, Double => Double] = Map("sin" -> math.sin, "cos" -> math.cos, "tan" -> math.tan,
+    "asin" -> math.asin, "acos" -> math.acos, "atan" -> math.atan, "ln" -> math.log, "log10" -> math.log10,
+    "exp" -> math.exp, "radians" -> math.toRadians, "degrees" -> math.toDegrees, "cbrt" -> math.cbrt)
+
+  /** a function of exact arguments: abs, min, max, sign, floor, ceil, round, pi, e exactly; the rest by doubles */
+  private def call(name: String, xs: Vector[Rational], e: Expr): Either[String, (Rational, Boolean)] =
+    def d(r: Rational) = r.toBigDecimal.toDouble
+    def exact(r: Rational) = Right((r, true))
+    (name, xs) match
+      case ("pi", Vector()) => fromDouble(math.Pi).map((_, false))
+      case ("e", Vector()) => fromDouble(math.E).map((_, false))
+      case ("abs", Vector(x)) => exact(if x.signum < 0 then -x else x)
+      case ("min", Vector(x, y)) => exact(if (x - y).signum <= 0 then x else y)
+      case ("max", Vector(x, y)) => exact(if (x - y).signum >= 0 then x else y)
+      case ("floor", Vector(x)) => exact(Rational(x.toBigDecimal.setScale(0, BigDecimal.RoundingMode.FLOOR).toBigInt))
+      case ("ceil", Vector(x)) => exact(Rational(x.toBigDecimal.setScale(0, BigDecimal.RoundingMode.CEILING).toBigInt))
+      case ("round", Vector(x)) => exact(Rational(x.toBigDecimal.setScale(0, BigDecimal.RoundingMode.HALF_UP).toBigInt))
+      case (f, Vector(x)) if unary.contains(f) =>
+        if f == "ln" && x.signum <= 0 then Left(s"the logarithm of $x in $e")
+        else fromDouble(unary(f)(d(x))).map((_, false))
+      case (f, args) => Left(s"unknown function $f with ${args.size} arguments in $e")
+
+  private def callDim(name: String, ds: Vector[Dim], e: Expr): Either[String, Dim] = (name, ds) match
+    case (("abs" | "floor" | "ceil" | "round"), Vector(x)) => Right(x)
+    case (("min" | "max"), Vector(x, y)) => if x == y then Right(x) else Left(s"$e compares $x with $y")
+    case (f, Vector(x)) if unary.contains(f) =>
+      if x.isNone then Right(x) else Left(s"$f of a dimensioned value ($x) in $e")
+    case (_, Vector()) => Right(Dim.none)
+    case _ => Left(s"unknown function $name in $e")
+
   /** the dimension of an expression, given the variables'; a sum of different dimensions is refused */
   def dim(e: Expr, dims: Map[String, Dim]): Either[String, Dim] = e match
     case Var(n) => dims.get(n).toRight(s"$n has no dimension declared")
@@ -113,6 +208,9 @@ object Expr:
     case Div(a, b) => for x <- dim(a, dims); y <- dim(b, dims) yield x / y
     case Pow(a, k) => dim(a, dims).map(_.pow(k))
     case Sqrt(a) => dim(a, dims).flatMap(x => x.sqrt.toRight(s"the square root of $x in $e"))
+    case Lit(q) => Right(q.dim)
+    case PowE(a, b) => dim(a, dims).flatMap(x => if x.isNone then Right(x) else Left(s"a power of a dimensioned value with a non-integer exponent in $e"))
+    case Call(n, as) => as.foldLeft[Either[String, Vector[Dim]]](Right(Vector.empty))((acc, a) => for r <- acc; x <- dim(a, dims) yield r :+ x).flatMap(ds => callDim(n, ds, e))
 
   private def same(a: Expr, b: Expr, dims: Map[String, Dim], op: String) =
     for x <- dim(a, dims); y <- dim(b, dims)

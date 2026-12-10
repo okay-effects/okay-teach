@@ -50,3 +50,28 @@ class EquationsSuite extends munit.FunSuite:
   test("what cannot be found says what is missing; a quantity of the wrong dimension is refused"):
     assert(kinematics.solve(Map("t" -> q("5 s")), "s").left.exists(_.contains("cannot be found")))
     assert(kinematics.solve(Map("t" -> q("5 m")), "s").left.exists(_.contains("declared")))
+
+class CalcSyntaxSuite extends munit.FunSuite:
+  private def ev(s: String, v: Map[String, Rational] = Map.empty) =
+    Expr.parse(s).flatMap(Expr.eval(_, v)).map((r, i) => (r.show(8), i))
+
+  test("ids, scientific numbers, functions, constants, degrees") {
+    assertEquals(ev("$a * 2 + 1", Map("a" -> Rational(20))), Right(("41", false)))
+    assertEquals(ev("1.5e3 / 3"), Right(("500", false)))
+    assertEquals(ev("min(3, 2) + max(1, 4) - abs(-2)"), Right(("4", false)))
+    assertEquals(ev("sin(30°)").map(_._1), Right("0.5"))
+    assertEquals(ev("2 ^ 0.5").map(_._2), Right(true))
+    assertEquals(ev("2 ^ -2"), Right(("0.25", false)))
+    assertEquals(ev("4 ^ 0.5").map(_._1), Right("2"))
+    assert(ev("pi * 2").exists(_._1.startsWith("6.28318")))
+    assert(ev("1 / (2 - 2)").isLeft)
+    assert(Expr.parse("2 +").isLeft)
+  }
+
+  test("quantities in an expression: dimensions are checked") {
+    val e = Expr.parse("5[V] / 100[ohm]").toOption.get
+    assertEquals(Expr.eval(e, Map.empty).map(_._1.show()), Right("0.05"))
+    assertEquals(Expr.dim(e, Map.empty).map(_.toString), Right("A"))
+    assert(Expr.dim(Expr.parse("5[V] + 2[A]").toOption.get, Map.empty).isLeft)
+    assertEquals(Expr.eval(Expr.parse("100[km/h]").toOption.get, Map.empty).map(_._1.show(4)), Right("27.78"))
+  }

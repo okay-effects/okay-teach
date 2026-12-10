@@ -69,12 +69,12 @@ object Units:
     SiUnit("K", temperature, r(1)), SiUnit("mol", amount, r(1)), SiUnit("cd", luminosity, r(1)),
     SiUnit("N", newton, r(1)), SiUnit("J", joule, r(1)), SiUnit("W", joule / time, r(1)),
     SiUnit("Pa", newton / length.pow(2), r(1)), SiUnit("Hz", none / time, r(1)), SiUnit("C", current * time, r(1)),
-    SiUnit("V", joule / (current * time), r(1)), SiUnit("Ω", joule / (current * time) / current, r(1)),
+    SiUnit("V", joule / (current * time), r(1)), SiUnit("Ω", joule / (current * time) / current, r(1)), SiUnit("ohm", joule / (current * time) / current, r(1)),
     SiUnit("min", time, r(60)), SiUnit("h", time, r(3600)), SiUnit("l", length.pow(3), r(1, 1000)),
     SiUnit("t", mass, r(1000)), SiUnit("Wh", joule, r(3600)))
   private val prefixes: Vector[(String, Rational)] = Vector("G" -> r(1000000000), "M" -> r(1000000), "k" -> r(1000),
     "c" -> r(1, 100), "m" -> r(1, 1000), "µ" -> r(1, 1000000), "u" -> r(1, 1000000), "n" -> r(1, 1000000000))
-  private val prefixed = Set("m", "g", "s", "N", "J", "W", "Pa", "Hz", "C", "V", "Ω", "A", "Wh", "l", "mol")
+  private val prefixed = Set("m", "g", "s", "N", "J", "W", "Pa", "Hz", "C", "V", "Ω", "ohm", "A", "Wh", "l", "mol")
 
   /** one unit by name, with a prefix where the unit takes one (`kg` is a prefixed `g`) */
   def one(name: String): Option[SiUnit] =
