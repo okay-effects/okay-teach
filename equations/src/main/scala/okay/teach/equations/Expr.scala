@@ -188,13 +188,54 @@ object Expr:
       case (f, Vector(x)) if unary.contains(f) =>
         if f == "ln" && x.signum <= 0 then Left(s"the logarithm of $x in $e")
         else fromDouble(unary(f)(d(x))).map((_, false))
+      case ("fact", Vector(x)) => integer(x, e).flatMap(n => if n < 0 || n > 2000 then Left(s"fact of $n in $e") else exact(Rational((1 to n).foldLeft(BigInt(1))(_ * _))))
+      case ("comb", Vector(x, y)) => for n <- integer(x, e); k <- integer(y, e) yield (Rational(comb(n, k)), true)
+      case ("perm", Vector(x, y)) => for n <- integer(x, e); k <- integer(y, e) yield (Rational((0 until k).foldLeft(BigInt(1))((a, i) => a * (n - i))), true)
+
+      case ("gcd", Vector(x, y)) => for a <- bigint(x, e); b <- bigint(y, e) yield (Rational(a.gcd(b)), true)
+      case ("lcm", Vector(x, y)) => for a <- bigint(x, e); b <- bigint(y, e) yield (Rational(if a == 0 || b == 0 then BigInt(0) else (a * b).abs / a.gcd(b)), true)
+      case ("mod", Vector(x, y)) => if y.isZero then Left(s"mod by zero in $e") else exact(x - y * Rational((x / y).toBigDecimal.setScale(0, BigDecimal.RoundingMode.FLOOR).toBigInt))
+      // finance, exact for whole periods: rate per period, n periods
+      case ("pv", Vector(r, n, pmt)) => annuity(r, n, e).map((f, ex) => (pmt * f, ex))
+      case ("fv", Vector(r, n, pmt)) => integer(n, e).flatMap(k => if r.isZero then exact(pmt * Rational(k)) else exact(pmt * ((Rational.one + r).pow(k) - Rational.one) / r))
+      case ("pmt", Vector(r, n, pv)) => annuity(r, n, e).flatMap((f, ex) => if f.isZero then Left(s"pmt of nothing in $e") else Right((pv / f, ex)))
+      case ("npv", r +: flows) if flows.nonEmpty =>
+        val one = Rational.one + r
+        if one.isZero then Left(s"npv at rate -1 in $e")
+        else exact(flows.zipWithIndex.foldLeft(Rational.zero)((a, fi) => a + fi._1 / one.pow(fi._2)))
+      case ("irr", flows) if flows.size >= 2 => irr(flows.map(_.toBigDecimal.toDouble)).flatMap(fromDouble).map((_, false))
       case (f, args) => Left(s"unknown function $f with ${args.size} arguments in $e")
+
+  private def integer(x: Rational, e: Expr): Either[String, Int] =
+    if x.d == 1 && x.n.isValidInt then Right(x.n.toInt) else Left(s"a whole number was expected, found $x in $e")
+  private def bigint(x: Rational, e: Expr): Either[String, BigInt] =
+    if x.d == 1 then Right(x.n) else Left(s"a whole number was expected, found $x in $e")
+  private def comb(n: Int, k: Int): BigInt =
+    if k < 0 || k > n then BigInt(0) else (0 until math.min(k, n - k)).foldLeft(BigInt(1))((a, i) => a * (n - i) / (i + 1))
+  /** the present value of 1 a period for n periods at rate r: (1 - (1 + r)^-n) / r */
+  private def annuity(r: Rational, n: Rational, e: Expr): Either[String, (Rational, Boolean)] =
+    integer(n, e).flatMap { k =>
+      if r.isZero then Right((Rational(k), true))
+      else if (Rational.one + r).isZero then Left(s"rate -1 in $e")
+      else Right(((Rational.one - (Rational.one + r).pow(-k)) / r, true)) }
+  /** the internal rate of return of cash flows at periods 0, 1, ...: a root of the net present value, by bisection */
+  private def irr(cf: Vector[Double]): Either[String, Double] =
+    def npv(r: Double) = cf.zipWithIndex.map((c, i) => c / math.pow(1 + r, i)).sum
+    var (lo, hi) = (-0.99, 10.0)
+    if npv(lo) * npv(hi) > 0 then Left("the cash flows have no rate of return (no sign change)")
+    else
+      for _ <- 0 until 200 do
+        val mid = (lo + hi) / 2
+        if npv(lo) * npv(mid) <= 0 then hi = mid else lo = mid
+      Right((lo + hi) / 2)
 
   private def callDim(name: String, ds: Vector[Dim], e: Expr): Either[String, Dim] = (name, ds) match
     case (("abs" | "floor" | "ceil" | "round"), Vector(x)) => Right(x)
     case (("min" | "max"), Vector(x, y)) => if x == y then Right(x) else Left(s"$e compares $x with $y")
     case (f, Vector(x)) if unary.contains(f) =>
       if x.isNone then Right(x) else Left(s"$f of a dimensioned value ($x) in $e")
+    case (("fact" | "comb" | "perm" | "gcd" | "lcm" | "mod" | "pv" | "fv" | "pmt" | "npv" | "irr"), xs) =>
+      if xs.forall(_.isNone) then Right(Dim.none) else Left(s"$name of dimensioned values in $e")
     case (_, Vector()) => Right(Dim.none)
     case _ => Left(s"unknown function $name in $e")
 

@@ -75,3 +75,22 @@ class CalcSyntaxSuite extends munit.FunSuite:
     assert(Expr.dim(Expr.parse("5[V] + 2[A]").toOption.get, Map.empty).isLeft)
     assertEquals(Expr.eval(Expr.parse("100[km/h]").toOption.get, Map.empty).map(_._1.show(4)), Right("27.78"))
   }
+
+class CalcFunctionsSuite extends munit.FunSuite:
+  private def ev(s: String) = Expr.parse(s).flatMap(Expr.eval(_, Map.empty)).map((r, i) => (r.show(10), i))
+
+  test("combinatorics and number theory are exact") {
+    assertEquals(ev("fact(20)"), Right(("2432902008176640000", false)))
+    assertEquals(ev("comb(52, 5)"), Right(("2598960", false)))
+    assertEquals(ev("perm(5, 3)"), Right(("60", false)))
+    assertEquals(ev("gcd(48, 18) + lcm(4, 6)"), Right(("18", false)))
+    assertEquals(ev("mod(-7, 3)"), Right(("2", false)))
+  }
+
+  test("finance: a loan payment, a present value, an npv, an irr") {
+    assertEquals(ev("pmt(0.01, 12, 1000)").map(_._1), Right("88.84878868"))
+    assertEquals(ev("fv(0.05, 2, 100)"), Right(("205", false)))
+    assertEquals(ev("npv(0.1, -100, 110)"), Right(("0", false)))
+    assert(ev("irr(-100, 110)").exists(_._1.startsWith("0.1")))
+    assert(ev("irr(1, 2)").isLeft)
+  }
