@@ -1,7 +1,8 @@
 package okay.teach
 
 import okay.frames.Laws
-import okay.teach.equations.{Expr, Law, Quantity, Theory}
+import okay.calc.{Expr, Quantity}
+import okay.teach.equations.{Law, Theory}
 
 /** THE LAW SPACE AND ITS JUDGE: kinematics' laws are reached by choosing, a law of mixed dimensions does not close,
  * the judge agrees with a book's rounded answers */

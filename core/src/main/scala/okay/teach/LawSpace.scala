@@ -1,13 +1,14 @@
 package okay.teach
 
 import okay.frames.{Choice, Hole, Space}
-import okay.teach.equations.{Expr, Law, Quantity, Rational, Theory, Variable}
+import okay.calc.{Expr, Quantity, Rational}
+import okay.teach.equations.{Law, Theory, Variable}
 
 /** THE WORDS A LAW IS WRITTEN IN: the variables declared, the constants a law may use, how deep its right side */
 final case class LawWords(variables: Vector[Variable], constants: Vector[Rational] = Vector(Rational(2),
     Rational(1) / Rational(2)), depth: Int = 5):
   val names: Vector[String] = variables.map(_.name)
-  val dims: Map[String, okay.teach.equations.Dim] = variables.map(v => v.name -> v.dim).toMap
+  val dims: Map[String, okay.calc.Dim] = variables.map(v => v.name -> v.dim).toMap
 
 /**
  * A LAW AS A SPACE OF CHOICES (specs/equations.md §4; theory L5): the left variable, then the right side as a tree

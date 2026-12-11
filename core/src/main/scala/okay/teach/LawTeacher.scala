@@ -2,7 +2,8 @@ package okay.teach
 
 import okay.llm.{Ask, Llm, Sampling}
 import okay.scala3.*
-import okay.teach.equations.{Law, Theory, Units, Variable}
+import okay.calc.Units
+import okay.teach.equations.{Law, Theory, Variable}
 
 /**
  * A THEORY OF EQUATIONS WRITTEN BY CHOOSING, JUDGED (specs/equations.md §4) — `RuleTeacher`'s method for the

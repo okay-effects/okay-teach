@@ -1,7 +1,8 @@
 package okay.teach.domains
 
 import okay.teach.Worked
-import okay.teach.equations.{Quantity, Theory, Variable}
+import okay.calc.Quantity
+import okay.teach.equations.{Theory, Variable}
 
 import java.nio.file.{Files, Path}
 
@@ -19,7 +20,7 @@ object Kinematics:
     Files.readString(book)
 
   private def v(name: String, about: String, unit: String) =
-    Variable(name, about, okay.teach.equations.Units.parse(unit).get.dim)
+    Variable(name, about, okay.calc.Units.parse(unit).get.dim)
   val variables: Vector[Variable] = Vector(v("x", "final position", "m"), v("x0", "initial position", "m"),
     v("v", "final velocity", "m/s"), v("v0", "initial velocity", "m/s"), v("vbar", "average velocity", "m/s"),
     v("a", "acceleration (constant)", "m/s^2"), v("t", "elapsed time", "s"))

@@ -1,5 +1,7 @@
 package okay.teach.equations
 
+import okay.calc.*
+
 /** a variable of a theory: its name, what it is, its dimension */
 final case class Variable(name: String, about: String, dim: Dim)
 
