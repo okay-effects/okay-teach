@@ -26,10 +26,14 @@ final case class HoleSpec(key: String, kind: HoleKind, when: Map[String, Vector[
 /**
  * A DOMAIN AS DATA (specs/domain-spec.md, theory §5): what a teacher model can write by choosing. The data a reading
  * runs over is named lists (`Map[String, Vector[String]]`); a meaning is the `(key, value)`s chosen, in order;
- * `end`: the reading closes with a line "end" (okay-desk's line domains).
+ * `end`: the reading closes with a line "end" (okay-desk's line domains). `placed`: EVERY QUANTITY SAID HAS A PLACE — a
+ * person who writes 1200 kg and 72 km/h asks of something that has a mass and a speed; so where some meaning takes all
+ * the quantities of the text, only such meanings are offered (and those that take none at all, "none of these"), and
+ * a value with one place left for it is no choice. Where none does (a number told in passing), all are offered.
  */
 final case class DomainSpec(name: String, system: String, holes: Vector[HoleSpec],
-    languages: Vector[String] = Vector("en", "pl", "ru", "uk"), end: Boolean = false):
+    languages: Vector[String] = Vector("en", "pl", "ru", "uk"), end: Boolean = false,
+    placed: Boolean = false):
   def domain: Domain[DomainSpec.Data, DomainSpec.Meaning] = DomainSpec.domainOf(this)
 
 object DomainSpec:
@@ -92,10 +96,40 @@ object DomainSpec:
       else { values += c.hole -> c.option; pos = i + 1 }
     if !ok then None else all.drop(pos).find(h => holds(h, values))
 
+  /** the quantity holes still to be asked after these choices, by the units they take */
+  private def ahead(spec: DomainSpec, chosen: Vector[Choice]): Vector[String] =
+    nextHole(spec, chosen).filter(_.key != endLine).fold(Vector.empty)(h =>
+      (h.kind match { case HoleKind.Quantity(u) => Vector(u); case _ => Vector.empty }) ++
+        ahead(spec, chosen :+ Choice(h.key, notSaid)))
+
+  /** the options that leave every quantity of the text a place, if any does (`placed`) */
+  private def placing(spec: DomainSpec, h: HoleSpec, all: Vector[String], text: String, chosen: Vector[Choice])
+      : Vector[String] =
+    val said = okay.teach.equations.Said.in(text)
+    def taken(cs: Vector[Choice]) = cs.filter(c => spec.holes.exists(x => x.key == c.hole && (x.kind match
+      case HoleKind.Quantity(_) => true
+      case _ => false))).map(_.option).filter(_ != notSaid)
+    def fits(unit: String, words: String) = said.exists(s => s.words == words &&
+      okay.calc.Units.parse(unit).exists(_.dim == s.quantity.dim))
+    // each of the words left its own hole
+    def room(left: Vector[String], holes: Vector[String]): Boolean = left.headOption.forall(w =>
+      holes.indices.exists(i => fits(holes(i), w) && room(left.tail, holes.patch(i, Nil, 1))))
+    def places(cs: Vector[Choice]): Boolean =
+      val used = taken(cs)
+      used.distinct.forall(w => used.count(_ == w) <= said.count(_.words == w)) &&
+        room(said.map(_.words).distinct.filterNot(used.contains), ahead(spec, cs))
+    val good = all.filter(o => places(chosen :+ Choice(h.key, o)))
+    // a meaning that asks for no quantity stays offered beside them
+    if good.isEmpty then all
+    else all.filter(o => good.contains(o) || (taken(chosen).isEmpty && !h.notSaid &&
+      ahead(spec, chosen :+ Choice(h.key, o)).isEmpty))
+
   def spaceOf(spec: DomainSpec): Space[Data, Meaning] = new Space[Data, Meaning]:
     def name: String = spec.name
     def next(data: Data, text: String, chosen: Vector[Choice]): Option[Hole] =
-      nextHole(spec, chosen).map(h => Hole(h.key, options(h, data, text)))
+      nextHole(spec, chosen).map { h =>
+        val all = options(h, data, text)
+        Hole(h.key, if spec.placed && all.size > 1 then placing(spec, h, all, text, chosen) else all) }
     def assemble(data: Data, chosen: Vector[Choice]): Option[Meaning] =
       Some(chosen.map(c => c.hole -> c.option).filterNot(_._1 == endLine))
     def path(data: Data, m: Meaning): Vector[Choice] =
@@ -142,7 +176,7 @@ object DomainSpec:
       "holes" -> Json.Arr(spec.holes.map(h => Json.obj((Vector("key" -> s(h.key)) ++ kindJson(h.kind) ++
         Option.when(h.when.nonEmpty)("when" -> Json.obj(h.when.toVector.map((a, b) => a -> Json.Arr(b.map(s)))*)) ++
         Option.when(h.notSaid)("notSaid" -> Json.Bool(true)))*)))) ++
-      Option.when(spec.end)("end" -> Json.Bool(true)))*)
+      Option.when(spec.end)("end" -> Json.Bool(true)) ++ Option.when(spec.placed)("placed" -> Json.Bool(true)))*)
 
   private def str(x: Json, k: String) = x.field(k).map(_.string)
   private def strings(x: Json, k: String) = x.field(k).fold(Vector.empty[String])(_.list.map(_.string))
@@ -179,7 +213,8 @@ object DomainSpec:
       hs <- holes.foldLeft[scala.util.Either[String, Vector[HoleSpec]]](Right(Vector.empty))((acc, h) =>
         acc.flatMap(done => h.map(done :+ _)))
     yield DomainSpec(name, system, hs, Option(strings(j, "languages")).filter(_.nonEmpty)
-      .getOrElse(Vector("en", "pl", "ru", "uk")), j.field("end").contains(Json.Bool(true)))
+      .getOrElse(Vector("en", "pl", "ru", "uk")), j.field("end").contains(Json.Bool(true)),
+      j.field("placed").contains(Json.Bool(true)))
 
 /** THE MEANINGS OF A SPEC A TEACHER WRITES FOR: listed (one meaning's words a line), or, when every hole it reaches is
  * an `enum`, all of them enumerated (at most `cap`) */

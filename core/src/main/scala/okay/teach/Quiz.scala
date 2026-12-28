@@ -99,17 +99,58 @@ object Quiz:
       Written(judged.collect { case (t, Right(m)) => Case(language, t, m) },
         judged.collect { case (t, Left(w)) => t -> w }) }
 
-  /** questions that none of the laws answers: the reader must be able to say so */
+  /** what a question of no law here may be about; the first kind is the near one: the very things the laws speak of,
+   * with their numbers, and something else asked of them */
+  private val elsewhere = Vector(
+    "a body, a car, a crate, a runner, each with one or two numbers in kg, m, km/h, s, N or J, but what they ask is " +
+      "another thing: its price, density, volume, temperature, momentum, power, fuel, how many trips, who is right",
+    "other matters of physics, money or a household, with numbers and units: the energy a lamp uses, a tank's volume, " +
+      "a price, a recipe, a loan",
+    "the reason or the definition of something in physics, or just talk: no number to find")
+
+  /** the finds whose variables take every quantity a text says (`DomainSpec.placed`); none for a text that says none */
+  def fitting(laws: Formulas, text: String): Vector[(Formula, Named)] =
+    val offered = laws.spec("quiz").domain.space.next(Map.empty, text, Vector.empty).fold(Vector.empty)(_.options)
+    if Said.in(text).isEmpty || offered.size > laws.finds.size then Vector.empty
+    else laws.finds.filter((f, v) => offered.contains(Formulas.id(f, v)))
+
+  /**
+   * QUESTIONS THAT NONE OF THE LAWS ANSWERS: the reader must be able to say so. The writer's word is not enough: asked
+   * for them once with the laws before it, it wrote questions the laws do answer, and the reader learned to refuse
+   * those (2026-12-28). So code looks which laws could take a question's numbers; where some could, the
+   * model reads the question again, choosing among them, and it is kept only when it chooses none.
+   */
   def others[R[_]](laws: Formulas, n: Int, language: String, seed: Long)(using In[Llm, R]): Written ! R =
     val name = tongue.getOrElse(language, language)
-    val task = s"""A calculator can compute only these:
-      |${laws.finds.map((f, v) => Formulas.say(f, v)).mkString("\n")}
-      |
-      |Write $n messages in $name that people send to it and that NONE of these answers: half of them about other
-      |matters of physics, money or a household, with numbers and units in them (the energy a lamp uses, the volume of a
-      |tank, an acceleration, a price), a quarter about the same things but asking for a reason or a definition, a quarter
-      |just talk. Everyday words, all different. Only the messages, one a line, numbered.""".stripMargin
-    Llm.complete[R](Ask(Vector(message(task)), maxTokens = 90 * n + 300,
-      sampling = Sampling(temperature = Some(0.9), seed = Some(seed)))).map(d =>
-        Written(lines(d.reply.content).toVector.sortBy(_._1).take(n).map((_, t) =>
-          Case(language, t, Vector("find" -> Formulas.none))), Vector.empty))
+    val can = laws.finds.map(_._2.means).distinct.mkString("; ")
+    val none = pure[Written, R](Written(Vector.empty, Vector.empty))
+    elsewhere.zipWithIndex.foldLeft(none) { case (acc, (about, k)) =>
+      val task = s"""Write $n messages in $name that people send to a calculator which cannot help them. What they are
+        |about: $about.
+        |None of them asks for any of these, which it can find: $can.
+        |Everyday words, all different. Only the messages, one a line, numbered.""".stripMargin
+      for
+        done <- acc
+        d <- Llm.complete[R](Ask(Vector(message(task)), maxTokens = 90 * n + 300,
+          sampling = Sampling(temperature = Some(0.9), seed = Some(seed * 10 + k))))
+        texts = lines(d.reply.content).toVector.sortBy(_._1).map(_._2).take(n)
+        w <- texts.foldLeft(none)((acc, t) => acc.flatMap(w => answered(laws, t).map {
+          case Some(by) => w.copy(refused = w.refused :+ (t -> s"asks for no law, and $by answers it"))
+          case None => w.copy(kept = w.kept :+ Case(language, t, Vector("find" -> Formulas.none))) }))
+      yield Written(done.kept ++ w.kept, done.refused ++ w.refused) }
+
+  /** the law that answers a text, if the model finds one among those that could take its numbers */
+  private def answered[R[_]](laws: Formulas, text: String)(using In[Llm, R]): Option[String] ! R =
+    val could = fitting(laws, text)
+    if could.isEmpty then pure(None)
+    else
+      val task = s"""A message: "$text"
+        |What does it ask for?
+        |0. something that is not in this list
+        |${could.zipWithIndex.map((x, i) => s"${i + 1}. ${Formulas.say(x._1, x._2)}").mkString("\n")}
+        |Reply with the number alone.""".stripMargin
+      Llm.complete[R](Ask(Vector(message(task)), maxTokens = 8, sampling = Sampling(temperature = Some(0.0)))).map(d =>
+        "\\d+".r.findFirstIn(d.reply.content).flatMap(_.toIntOption) match
+          case Some(0) => None
+          case Some(i) if could.isDefinedAt(i - 1) => Some(Formulas.id(could(i - 1)._1, could(i - 1)._2))
+          case _ => Some("nobody can say what"))

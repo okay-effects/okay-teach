@@ -22,7 +22,8 @@ object InTheBrowser:
       if r.ok then r.text().toFuture.map(t => Some(Json.fromText(t))) else Future.successful(None))
 
   private def taught(j: Json): Option[Taught] = DomainSpec.fromJson(j("spec")).toOption.map(
-    Taught(_, j("adapter").string, j("bar").string.toDouble))
+    // no bar: none held when the reader was measured, so every reading is to be checked
+    Taught(_, j("adapter").string, j.field("bar").fold(Double.PositiveInfinity)(_.string.toDouble)))
 
   def main(args: Array[String]): Unit =
     val words = Words(dom.document.documentElement.getAttribute("lang"))

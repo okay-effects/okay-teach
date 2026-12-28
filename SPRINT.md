@@ -25,7 +25,10 @@ The queue, in order. `[~]` in progress, `[x]` done (with its outcome), `[ ]` nex
   (`Quiz`, `Lesson <laws.json> <n> <dir>`): drawn, written by the 35B, labelled by code; 34 of 108 replies written, about
   92 of 100 questions kept. Sealed: `data/formulas.heldout.tsv` (64, written before them; `okay-teach check`: 64 reached).
   The page (`page/`, spec §6): one program, the laws with their sources as data; played in Chrome with no reader taught
-  (the list, a wrong unit refused, 1200 kg at 72 km/h = 240 kJ). Not yet seen with a taught reader.
+  (the list, a wrong unit refused, 1200 kg at 72 km/h = 240 kJ), and with a reader taught on 623 questions (`Pack` puts
+  the data together; first answer 11 s, the next 3 s, WebGPU). Every quantity has a place (spec §5): 51 of 64 sealed.
+  Found: the "none of these" questions of the first lesson were often answerable; `Quiz.others` mended, the lesson
+  written and taught again (`runs/formulas-1` is the first).
 - **Next**: (1) the rest of the questions: `Lesson books/formulas-study/laws.json 6 runs/formulas` (replies are kept, it
   goes on); (2) `okay-teach train runs/formulas/spec.json runs/formulas/cases.jsonl runs/formulas/adapter`, `read` on the
   sealed set, untaught and taught; (3) `reader.json` for the page (spec, adapter, bar) and the names of the

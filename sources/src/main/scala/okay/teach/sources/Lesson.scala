@@ -21,9 +21,10 @@ object Lesson:
     val asked = jobs.foldLeft(none) { case (acc, (f, v, l, seed)) => acc.flatMap(done =>
       Quiz.write(laws, Quiz.draw(f, v, n, seed), l, seed).map { w =>
         said(s"$l ${Formulas.id(f, v)}: kept ${w.kept.size}, refused ${w.refused.size}"); add(done, w) }) }
-    // as many of nothing the laws answer as of three of their questions
+    // of nothing the laws answer: three kinds, each as many as two of their questions
     languages.zipWithIndex.foldLeft(asked) { case (acc, (l, k)) => acc.flatMap(done =>
-      Quiz.others(laws, 3 * n, l, 1000L + k).map(add(done, _))) }
+      Quiz.others(laws, 2 * n, l, 2000L + k).map { w =>
+        said(s"$l none: kept ${w.kept.size}, refused ${w.refused.size}"); add(done, w) }) }
 
   def json(c: Case[DomainSpec.Meaning], spec: DomainSpec): String =
     Json.obj("language" -> Json.Str(c.language), "text" -> Json.Str(c.text),

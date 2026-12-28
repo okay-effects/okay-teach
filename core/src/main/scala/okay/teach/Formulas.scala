@@ -52,7 +52,8 @@ final class Formulas(val laws: Vector[Formula]):
       HoleSpec(k, HoleKind.Quantity(unit), Map("find" -> askedWith), notSaid = true) }
     DomainSpec(name, "You read a question into lines, one at a time, each line one of the options: what is asked and " +
       "from what, then the values the question says.",
-      HoleSpec("find", HoleKind.Enum(finds.map(id) :+ none, shown)) +: holes, end = true)
+      HoleSpec("find", HoleKind.Enum(finds.map(id) :+ none, shown)) +: holes, end = true,
+      placed = true)
 
   /** what a reading comes to: computed by the law, with its steps; or what is still to be asked */
   def answer(meaning: DomainSpec.Meaning): Result =

@@ -54,3 +54,27 @@ class FormulasSuite extends munit.FunSuite:
         assertEquals((q.value.toBigDecimal.toDouble * 100).round, 1981L)
         assertEquals(taken.map(_.name), Vector("g"))
       case other => fail(other.toString)
+
+  test("every quantity said has a place: only what takes them all is offered, and a value with one place is no choice"):
+    val laws = Formulas(Vector(
+      Formula("kinetic", "", Vector(Named("energy", "", "J"), Named("mass", "", "kg"), Named("speed", "", "m/s")),
+        "1 / 2 * mass * speed^2"),
+      Formula("change", "", Vector(Named("work", "", "J"), Named("mass", "", "kg"), Named("last_speed", "", "m/s"),
+        Named("first_speed", "", "m/s")), "1 / 2 * mass * last_speed^2 - 1 / 2 * mass * first_speed^2")))
+    val space = laws.spec("x").domain.space
+    def options(text: String, chosen: (String, String)*) =
+      space.next(Map.empty, text, chosen.toVector.map(okay.frames.Choice(_, _))).get.options
+    val one = "a car of 1200 kg at 72 km/h, its energy?"
+    assertEquals(options(one, "find" -> "kinetic/energy"), Vector("1200 kg"))
+    assertEquals(options(one, "find" -> "kinetic/energy", "mass" -> "1200 kg"), Vector("72 km/h"))
+    assert(!options(one).contains("kinetic/mass"))
+    assert(options(one).contains(Formulas.none))
+    // two of one kind: which is which is the reader's to choose, and a quantity goes to one place
+    val two = "2 kg from 3 m/s to 5 m/s"
+    assertEquals(options(two), Vector("change/work", Formulas.none))
+    assertEquals(options(two, "find" -> "change/work", "mass" -> "2 kg"), Vector("3 m/s", "5 m/s"))
+    assertEquals(options(two, "find" -> "change/work", "mass" -> "2 kg", "last speed" -> "5 m/s"), Vector("3 m/s"))
+    // one speed of two: said or not said stays open
+    assertEquals(options("2 kg, 5 m/s", "find" -> "change/work", "mass" -> "2 kg"), Vector("not said", "5 m/s"))
+    // a number told in passing has no place anywhere: all is offered
+    assertEquals(options("after 3 h a car of 1200 kg at 72 km/h").size, laws.finds.size + 1)

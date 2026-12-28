@@ -64,7 +64,13 @@ A question about laws has one meaning to choose: WHAT IS ASKED OF WHICH LAW (`Fo
 energy, mass"). The values follow by code. `Said` finds the quantities a text says, with units as people write them in
 English, Polish, Russian and Ukrainian, and a variable is offered only those of its own dimension: "30 kg" is never a
 speed. So the small model chooses from a short list and never writes a number; the law computes; what the text does not
-say is `not said`, and the page asks for it. The laws come as data (`laws.json`, left by `Study`).
+say is `not said`, and the page asks for it. EVERY QUANTITY SAID HAS A PLACE (`DomainSpec.placed`): where some
+meaning takes all the numbers of a question, only such meanings are offered, and a value with one place left for it is
+no choice at all. Measured on the 64 sealed questions (right, weighed plain / calibrated): untaught 7 / 18 without the
+rule and 31 / 42 with it; taught 44 / 45 and 44 / 51. The rule cuts no meant answer of the 64.
+A question of NO law is labelled by two: code finds the laws that could take its numbers, the big model reads it again
+among them, and it is kept only when it chooses none. The writer's word alone taught the reader to refuse what the laws
+answer. The laws come as data (`laws.json`, left by `Study`).
 
 ## 6. The page
 

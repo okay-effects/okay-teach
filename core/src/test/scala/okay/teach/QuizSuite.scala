@@ -34,3 +34,14 @@ class QuizSuite extends munit.FunSuite:
     val reply = "1. A 1200 kg car at 90 km/h, its energy?\n3. nothing\n"
     val w = run(Llm.fake(_ => reply)(Quiz.write[Llm](laws, Vector(drawn, drawn, drawn), "en", 1)))
     assertEquals((w.kept.size, w.refused.size), (1, 1))
+
+  test("a question of no law is kept only when none answers it: code finds who could, the model reads it again"):
+    var asked = Vector.empty[String]
+    val w = run(Llm.fake { text =>
+      asked :+= text
+      if text.contains("Write 3 messages") then "1. A 2 kg ball at 5 m/s, its energy?\n2. A 2 kg ball, its price?\n3. Why?"
+      else if text.contains("price") then "0" else "1" }(Quiz.others[Llm](laws, 3, "en", 1)))
+    // three kinds of the same three texts
+    assertEquals(w.kept.map(_.text).distinct, Vector("A 2 kg ball, its price?", "Why?"))
+    assertEquals(w.refused.map(_._1).distinct, Vector("A 2 kg ball at 5 m/s, its energy?"))
+    assert(!asked.exists(t => t.contains("A message:") && t.contains("Why?")))
