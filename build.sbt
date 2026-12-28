@@ -15,6 +15,7 @@ ThisBuild / resolvers ++= Seq("okay-scala" at "https://okay-effects.github.io/ok
   "okay-frames" at "https://okay-effects.github.io/okay-frames/maven",
   "okay-datalog" at "https://okay-effects.github.io/okay-datalog/maven",
   "okay-llm" at "https://okay-effects.github.io/okay-llm/maven",
+  "okay-calc" at "https://okay-effects.github.io/okay-calc/maven",
   "mlx-scala" at "https://sergey-scherbina.github.io/mlx-scala/maven")
 /** RELEASES, ON GITHUB PAGES: `sbt publish` writes into `target/pages-maven/` */
 val pagesRepository = settingKey[File]("the Maven repository a release is written to, for GitHub Pages")
@@ -49,7 +50,7 @@ lazy val mlx = (project in file("mlx")).dependsOn(core.jvm)
     javaOptions ++= Seq("--enable-native-access=ALL-UNNAMED", s"-Dokm.lib=$mlxNativeLib/libokm.dylib", "-Xss16m"))
 
 /** LITERATURE BY ITS LINKS (specs/links.md): a page or a PDF into passages of plain text, its formulas whole */
-lazy val sources = (project in file("sources"))
+lazy val sources = (project in file("sources")).dependsOn(core.jvm)
   .settings(name := "okay-teach-sources", publish / skip := true,
     libraryDependencies ++= Seq("org.jsoup" % "jsoup" % "1.24.1", "org.apache.pdfbox" % "pdfbox" % "3.0.5", munit.value),
     fork := true, run / baseDirectory := (ThisBuild / baseDirectory).value)
