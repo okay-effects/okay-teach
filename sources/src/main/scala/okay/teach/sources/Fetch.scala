@@ -25,8 +25,11 @@ object Fetch:
           case None => Source.read(url, kind, r.body, day)
     }.fold(e => Left(s"$url: ${e.getClass.getSimpleName}: ${e.getMessage}"), identity)
 
-  def links(text: String): Vector[String] =
-    text.linesIterator.map(_.trim).filter(l => l.nonEmpty && !l.startsWith("#")).toVector
+  private def lines(text: String) = text.linesIterator.map(_.trim).filter(l => l.nonEmpty && !l.startsWith("#")).toVector
+  def links(text: String): Vector[String] = lines(text).filterNot(_.startsWith("-"))
+  /** `- name`: a law that stands and is left out all the same, by a person's word (a twin of another, one nobody would
+   * ask so) */
+  def left(text: String): Set[String] = lines(text).filter(_.startsWith("-")).map(_.drop(1).trim).toSet
 
   def main(args: Array[String]): Unit = args match
     case Array(list, dir) =>

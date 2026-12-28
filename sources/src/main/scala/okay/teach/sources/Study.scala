@@ -41,7 +41,8 @@ object Study:
       val said = (no.map("REFUSED " + _) :+ judged.said :+ f"${(System.nanoTime() - from) / 1e9}%.0f s").mkString("\n")
       Files.writeString(Path.of(dir, "report.txt"), said)
       // what stands, as data for the reader's domain; each law where it was read
-      val laws = judged.laws.map(l => Formula(l.law.read.name, l.law.read.about, (l.law.read.out +: l.law.read.in)
+      val left = Fetch.left(Files.readString(Path.of(list)))
+      val laws = judged.laws.filterNot(l => left.contains(l.law.read.name)).map(l => Formula(l.law.read.name, l.law.read.about, (l.law.read.out +: l.law.read.in)
         .map(v => Named(v.name, v.means, Judge.unit(v.unit))), l.law.law.right.toString,
         l.witnesses.map(w => Place(sources(w.source).url, w.quote)).distinct))
       Files.writeString(Path.of(dir, "laws.json"), Formulas.toJson(laws).render)

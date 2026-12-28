@@ -28,6 +28,7 @@ page                           question -> how it was understood -> the steps ->
 - A `Source` is the link, its title, the day it was fetched and its passages: a heading and the text under it. A
   formula is one line of text a person would type: `KE = (1)/(2) m v^(2)`. Pages keep formulas in MathML, and a text cut out
   of the tags loses them (the first OpenStax fetch had 36 broken questions of 134).
+- A line `- name` in the links leaves a law out by a person's word, though it stands.
 - A link that gives nothing (404, a page drawn by a script, a scan) is an error with its reason, never an empty source.
 - A SOURCE THAT FORBIDS LANGUAGE MODELS IS NOT READ (`Terms`): a sentence of its own terms, or a mark (`tdm-reservation`,
   `noai`). The first domain was read from OpenStax, which is Creative Commons and forbids exactly this; the page made of

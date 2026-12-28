@@ -50,3 +50,7 @@ class SourcesSuite extends munit.FunSuite:
     val got = Source.read("http://x/a.pdf", "application/octet-stream", out.toByteArray, day).toOption.get
     assertEquals(got.passages.map(_.heading), Vector("page 1", "page 2"))
     assert(got.where("Page 2 says that pressure").exists(_.heading == "page 2"))
+
+  test("the links and what a person leaves out are told apart"):
+    val text = "# a domain\nhttps://a.b/c-d\n- work\n\n-speed\n"
+    assertEquals((Fetch.links(text), Fetch.left(text)), (Vector("https://a.b/c-d"), Set("work", "speed")))
