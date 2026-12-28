@@ -32,9 +32,16 @@ final class Formulas(val laws: Vector[Formula]):
     val clash = laws.exists(g => g.vars.exists(w => label(g, w) == said && dim(w.unit) != dim(v.unit)))
     if clash then s"${words(f.name)}, $said" else said
 
+  /** the holes of values, in their one order: laws share them */
+  private lazy val keys = laws.flatMap(f => f.vars.map(v => (key(f, v), v.unit))).distinctBy(_._1)
+
+  /** a meaning in the order its lines are asked: what is asked, and each value as the text says it */
+  def meaning(f: Formula, asked: Named, said: Named => Option[String]): DomainSpec.Meaning =
+    ("find" -> id(f, asked)) +: f.vars.filter(_.name != asked.name)
+      .map(v => key(f, v) -> said(v).getOrElse(DomainSpec.notSaid)).sortBy((k, _) => keys.indexWhere(_._1 == k))
+
   def spec(name: String): DomainSpec =
     val shown = finds.map((f, v) => id(f, v) -> say(f, v)).toMap + (none -> "none of these")
-    val keys = laws.flatMap(f => f.vars.map(v => (key(f, v), v.unit))).distinctBy(_._1)
     val holes = keys.map { (k, unit) =>
       val askedWith = finds.filter((f, v) => f.vars.exists(w => key(f, w) == k && w.name != v.name)).map(id)
       HoleSpec(k, HoleKind.Quantity(unit), Map("find" -> askedWith), notSaid = true) }

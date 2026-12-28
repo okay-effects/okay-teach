@@ -80,8 +80,7 @@ object Quiz:
     found.collectFirst { case (v, ss) if ss.size != 1 => s"the ${v.name} is said ${ss.size} times" }
       .orElse(d.left.flatMap(v => other.find(s => dim(v).contains(s.quantity.dim)).map(s =>
         s"the ${v.name} left out may be ${s.words}")).headOption)
-      .toLeft(("find" -> Formulas.id(d.law, d.asked)) +: d.law.vars.filter(_.name != d.asked.name).map(v =>
-        laws.key(d.law, v) -> found.find(_._1 == v).fold(DomainSpec.notSaid)(_._2.head.words)))
+      .toLeft(laws.meaning(d.law, d.asked, v => found.find(_._1 == v).map(_._2.head.words)))
 
   private def message(text: String) = Json.obj("role" -> Json.Str("user"), "content" -> Json.Str(text))
   private def lines(reply: String): Map[Int, String] =

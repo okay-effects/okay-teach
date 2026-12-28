@@ -35,6 +35,9 @@ object Lesson:
       val out = Files.createDirectories(Path.of(dir))
       val spec = laws.spec(out.getFileName.toString)
       Files.writeString(out.resolve("spec.json"), DomainSpec.toJson(spec).render)
+      // `okay-teach` lists a spec's meanings: here one of each find, nothing said
+      val asked = laws.finds.map((f, v) => laws.meaning(f, v, _ => None)) :+ Vector("find" -> Formulas.none)
+      Files.write(out.resolve("spec.meanings.txt"), asked.map(spec.domain.space.say(Map.empty, _, "en")).asJava)
       laws.finds.foreach((f, v) => println(DomainSpec.line(spec, "find", Formulas.id(f, v))))
       if n.toInt > 0 then
         def env(k: String, or: String) = sys.env.getOrElse(k, or)
