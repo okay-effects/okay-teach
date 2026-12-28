@@ -92,6 +92,10 @@ taught in, its adapter named by its content, the bar). A new subject is new data
   every answer; under the bar it says it is unsure.
 - What was not said is asked for, with its unit; Earth's gravity is taken when unsaid, and told.
 - The answer stands with its steps, the law and where it was read.
+- EXAMPLES: a button at the foot of the first screen loads `examples.json` (questions by language) and lists them, each
+  with its "Solve"; its words stand over its answer, with a way back to the list. They are written for the page, are in
+  no sealed set, and are read by the taught model before they are published: one that is misread is not shown.
+- The question's field wraps and grows down with its text; Enter asks, Shift+Enter is a new line.
 - With no model (no GPU, no reader taught yet) the same is chosen from the list of all that can be computed.
 
 `sbt -Dpage.data=<dir> web` puts it in `page/js/target/web`.

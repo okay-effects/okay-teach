@@ -11,6 +11,8 @@
     body main .okay-label { text-transform: none; }
     /* an address is one long word: on a phone it breaks */
     body main a { overflow-wrap: anywhere; }
+    /* the question: its text goes on to a new line, and the field grows down with it */
+    body main .okay-form textarea { min-height: 0; max-height: none; resize: none; overflow: hidden; }
     header.top { display: flex; align-items: baseline; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #e3e7ee; }
     header.top .name { font-weight: 600; }
     header.top .langs { margin-left: auto; }
@@ -54,6 +56,14 @@
       document.querySelector("footer .what").textContent = words[1]
       document.querySelector("footer .more").textContent = words[2]
     } }</script>
+  <script>{ const area = e => e.target instanceof HTMLTextAreaElement ? e.target : null
+    // where a browser does not size a field by its text itself
+    if (!CSS.supports("field-sizing", "content")) document.addEventListener("input", e => { const a = area(e)
+      if (a) { a.style.height = "auto"; a.style.height = a.scrollHeight + a.offsetHeight - a.clientHeight + "px" } })
+    // Enter asks, as in a field of one line; Shift+Enter is a new line
+    document.addEventListener("keydown", e => {
+      if (!area(e) || e.key !== "Enter" || e.shiftKey || e.isComposing) return
+      e.preventDefault(); document.querySelector("#app button")?.click() }) }</script>
   <script src="main.js"></script>
 </body>
 </html>

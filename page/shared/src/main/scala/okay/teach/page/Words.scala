@@ -26,6 +26,13 @@ final class Words(val lang: String):
   val find = t("To find", "Szukane", "Найти", "Знайти")
   val from = t("From", "Z danych", "По данным", "За даними")
   val compute = t("Compute", "Policz", "Посчитать", "Обчислити")
+  val examples = t("Example questions", "Przykładowe pytania", "Примеры вопросов", "Приклади питань")
+  val solve = t("Solve", "Rozwiąż", "Решить", "Розв’язати")
+  val moreExamples = t("More examples", "Więcej przykładów", "К примерам", "До прикладів")
+  val examplesLoading = t("Loading the examples…", "Ładuję przykłady…", "Загружаю примеры…", "Завантажую приклади…")
+  def examplesFailed(why: String) = t(s"The examples could not be loaded ($why).",
+    s"Nie udało się załadować przykładów ($why).", s"Примеры не загрузились ($why).",
+    s"Приклади не завантажилися ($why).")
   val again = t("Another question", "Inne pytanie", "Другой вопрос", "Інше питання")
   val wrong = t("It was understood wrongly", "Źle zrozumiane", "Понято неверно", "Зрозуміло неправильно")
   val understood = t("Understood", "Zrozumiane", "Понято", "Зрозуміло")
@@ -54,8 +61,8 @@ final class Words(val lang: String):
     s"Model nie mógł tu zadziałać ($why). Wybierz z listy, co policzyć.",
     s"Модель не смогла здесь работать ($why). Выберите из списка, что посчитать.",
     s"Модель не змогла тут працювати ($why). Виберіть зі списку, що обчислити.")
-  val loading = t("The model that reads questions is loading. The first time it is downloaded (about 320 MB), then it " +
-    "is read from this device. Nothing you write leaves the page.",
+  val loading = t("The model that reads questions is loading. The first time it is downloaded (about 320 MB), then " +
+    "it is read from this device. Nothing you write leaves the page.",
     "Ładuje się model, który czyta pytania. Za pierwszym razem jest pobierany (ok. 320 MB), potem czytany z " +
       "urządzenia. Nic, co napiszesz, nie opuszcza strony.",
     "Загружается модель, которая читает вопросы. В первый раз она скачивается (около 320 МБ), потом читается с " +

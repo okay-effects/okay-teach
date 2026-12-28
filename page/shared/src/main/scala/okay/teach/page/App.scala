@@ -6,6 +6,11 @@ import okay.calc.{Quantity, Units}
 import okay.teach.{DomainSpec, Formula, Formulas, Named}
 import okay.teach.equations.Said
 
+/** what is pressed on the first screen */
+private enum Start:
+  case Ask(question: String)
+  case All, Try
+
 /**
  * THE PAGE OF ANY LAWS (specs/links.md §6). A question in one's own words is read by the taught model into what is
  * asked and the values said; the law computes; what was not said is asked for. How it was understood always stands
@@ -20,16 +25,32 @@ final class App(laws: Formulas, w: Words):
     def from: String = given_.map(Formulas.label(law, _, w.lang)).mkString(", ")
   private val finds = laws.finds.map(Find(_, _))
 
-  def main[R[_]](using In[Ui, R], In[QuestionReader, R]): Unit ! R =
-    val f = Form(Tuple1(Field.text(w.question)))
+  def main[R[_]](using In[Ui, R], In[QuestionReader, R], In[Examples, R]): Unit ! R =
+    val f = Form(Tuple1(Field.longText(w.question)))
     val can = w.can(finds.map(_.label).distinct.mkString(", "))
-    show(Screen[Option[String]](w.title)(Part.text(w.lead), Part.text(can), f)(
-      Button.submit(w.ask, f)(q => Some(q._1)), Button(w.all)(None))).flatMap {
-      case Some(q) => asked(q)
-      case None => listed(Vector.empty) }
+    show(Screen[Start](w.title)(Part.text(w.lead), Part.text(can), f)(
+      Button.submit(w.ask, f)(q => Start.Ask(App.line(q._1))),
+      Button(w.all)(Start.All), Button(w.examples)(Start.Try))).flatMap {
+      case Start.Ask(q) => asked(q, tried = false)
+      case Start.All => listed(Vector.empty)
+      case Start.Try => examples }
+
+  /** QUESTIONS TO TRY, each with its button; loaded when somebody wants them */
+  private def examples[R[_]](using In[Ui, R], In[QuestionReader, R], In[Examples, R]): Unit ! R =
+    working[R](w.examples)(Part.text(w.examplesLoading)).flatMap(_ => Examples.load[R]).flatMap {
+      case Left(why) => show(Screen[Unit](w.examples)(Part.warning(w.examplesFailed(why)))(Button(w.again)(())))
+        .flatMap(_ => main[R])
+      case Right(qs) =>
+        val rows = qs.zipWithIndex.toList
+        def id(i: Int) = s"example-$i"
+        val list = Table(rows)(Column.text(w.question)(_._1), Column.slot("")(x => id(x._2))).keyedBy(x => id(x._2))
+        show(Screen[Option[String]](w.examples)(list)((rows.map((q, i) => Button(w.solve)(Option(q)).at(id(i))) :+
+          Button(w.again)(None))*)).flatMap {
+          case None => main[R]
+          case Some(q) => asked(q, tried = true) } }
 
   /** ALL THAT CAN BE COMPUTED, chosen by hand: the page with no model, and where a question of no law here leads */
-  private def listed[R[_]](notes: Vector[Part])(using In[Ui, R], In[QuestionReader, R]): Unit ! R =
+  private def listed[R[_]](notes: Vector[Part])(using In[Ui, R], In[QuestionReader, R], In[Examples, R]): Unit ! R =
     def id(x: Find) = Formulas.id(x.law, x.asked)
     // each row's name is its button: one press, as a list on a phone is used
     val list = Table(finds.toList)(Column.slot(w.find)(id), Column.text(w.from)(_.from)).keyedBy(id)
@@ -44,7 +65,8 @@ final class App(laws: Formulas, w: Words):
     Part.picture(width.toInt, height.toInt, f"${l.fraction * 100}%.0f%%")(Shape.Box(0, 4, width, 20, "axis", ""),
       Shape.Box(0, 4, math.max(2.0, width * l.fraction), 20, "plan", ""))
 
-  private def asked[R[_]](q: String)(using In[Ui, R], In[QuestionReader, R]): Unit ! R =
+  private def asked[R[_]](q: String, tried: Boolean)(
+      using In[Ui, R], In[QuestionReader, R], In[Examples, R]): Unit ! R =
     def loading: Unit ! R = QuestionReader.progress[R].flatMap {
       case None => pure(())
       case Some(l) =>
@@ -53,14 +75,15 @@ final class App(laws: Formulas, w: Words):
         working[R](w.title)(Part.text(w.loading), bar(l), Part.text(step)).flatMap(_ => loading) }
     loading.flatMap(_ => working[R](w.title)(Part.text(w.reading))).flatMap(_ => QuestionReader.read[R](q)).flatMap {
       case Left(why) => listed(Vector(Part.warning(w.failed(why))))
-      case Right(u) => settle(u.meaning, u.sure) }
+      case Right(u) => settle(u.meaning, u.sure, Option.when(tried)(q)) }
 
   /** computed, or what is missing asked for first */
-  private def settle[R[_]](meaning: Meaning, sure: Boolean)(using In[Ui, R], In[QuestionReader, R]): Unit ! R =
+  private def settle[R[_]](meaning: Meaning, sure: Boolean, tried: Option[String] = None)(
+      using In[Ui, R], In[QuestionReader, R], In[Examples, R]): Unit ! R =
     laws.answer(meaning) match
       case Formulas.Result.NoLaw => listed(Vector(Part.warning(w.none)))
       case Formulas.Result.Cannot(law, why) => listed(Vector(Part.problem(w.cannot(s"${law.name}: $why"))))
-      case Formulas.Result.Missing(law, asked, vars) => missing(Find(law, asked), meaning, vars, sure)
+      case Formulas.Result.Missing(law, asked, vars) => missing(Find(law, asked), meaning, vars, sure, tried)
       case Formulas.Result.Found(law, asked, value, steps, taken) =>
         val x = Find(law, asked)
         val notes = Option.when(!sure)(Part.warning(w.doubt)).toVector ++
@@ -71,18 +94,22 @@ final class App(laws: Formulas, w: Words):
           Part.text(s"${law.vars.head.name} = ${law.right}")).toVector
         val read = law.from.map(_.url).distinct.flatMap(u =>
           law.from.filter(_.url == u).map(p => Part.text(s"«${p.words}»")) :+ Part.link(App.credit(u), u))
-        show(Screen[Boolean](s"${x.label}: ${App.shown(asked, value)}")((notes ++ Vector(understood(x, meaning),
+        // an example's own words over its answer: it was pressed, not typed
+        val said = tried.map(q => Part.text(s"«$q»")).toVector
+        show(Screen[Boolean](s"${x.label}: ${App.shown(asked, value)}")((said ++ notes ++ Vector(understood(x, meaning),
           Part.section(w.how)((solved ++ computed.map(Part.text))*)) ++
           Option.when(read.nonEmpty)(Part.section(w.readAt)(read*)))*)(
-          Button(w.again)(true), Button(w.wrong)(false))).flatMap(_ => main[R])
+          (tried.map(_ => Button(w.moreExamples)(true)).toList ++
+            List(Button(w.again)(false), Button(w.wrong)(false)))*)).flatMap(more => if more then examples else main[R])
 
   private def understood(x: Find, meaning: Meaning): Part =
     val said = meaning.toMap
     Part.section(w.understood)(Part.details(((w.find -> x.label) +: x.given_.flatMap(v =>
       said.get(laws.key(x.law, v)).filter(_ != DomainSpec.notSaid).map(Formulas.label(x.law, v, w.lang) -> _)))*))
 
-  private def missing[R[_]](x: Find, meaning: Meaning, vars: Vector[Named], sure: Boolean)(
-      using In[Ui, R], In[QuestionReader, R]): Unit ! R =
+  private def missing[R[_]](x: Find, meaning: Meaning, vars: Vector[Named], sure: Boolean,
+      tried: Option[String])(
+      using In[Ui, R], In[QuestionReader, R], In[Examples, R]): Unit ! R =
     // each field checked alone: what was written well stays when another is refused
     val f = Form.list(vars.toList.map(v => Field.text(s"${Formulas.label(x.law, v, w.lang)}, ${App.pretty(v.unit)}")
       .check(w.badValue)(App.value(v, _).nonEmpty)))
@@ -92,9 +119,12 @@ final class App(laws: Formulas, w: Words):
       case None => main[R]
       case Some(ts) =>
         val now = vars.zip(ts).flatMap((v, t) => App.value(v, t).map(laws.key(x.law, v) -> _)).toMap
-        settle(meaning.map((k, v) => k -> now.getOrElse(k, v)), sure = true) }
+        settle(meaning.map((k, v) => k -> now.getOrElse(k, v)), sure = true, tried) }
 
 object App:
+  /** a question typed on several lines, as the one line the model was taught on */
+  def line(typed: String): String = typed.trim.replaceAll("\\s+", " ")
+
   /** a source's address, with its licence where the quotes stand under one that asks to be named */
   def credit(url: String): String =
     val open = Vector("wikipedia.org", "wikibooks.org", "wikiversity.org")

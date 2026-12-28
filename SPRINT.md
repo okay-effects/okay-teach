@@ -43,6 +43,8 @@ The queue, in order. `[~]` in progress, `[x]` done (with its outcome), `[ ]` nex
   ways; the page published, where is the user's to say; (4) the command `okay-teach app`. `sbt domains/run` hung once
   with nothing to do: run `Teach` by its class path.
 - **Resume**: the model is asked by its plain name (no abilities) on :8090, when no other session measures there.
+  Examples on the page (2026-12-28): 13 questions in each of 4 languages, written for it, loaded on a press, each with
+  "Solve"; all 52 played in Chrome, right. The question's field wraps and grows; Enter asks.
 
 ## T1 — first-run: the first real lesson, okay-tax's rules  `[x]`
 

@@ -14,7 +14,7 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** the page: `laws.json` (what it can compute) and `reader.json` (the taught reader, if there is one) read beside it */
 object InTheBrowser:
-  type Browser[X] = (Async + Ui + QuestionReader)[X]
+  type Browser[X] = (Async + Ui + QuestionReader + Examples)[X]
   val skin: Skin = Skin.calm(accent = "#1f6f5c", deep = "#123f35")
 
   private def json(file: String): Future[Option[Json]] =
@@ -26,6 +26,15 @@ object InTheBrowser:
       // no bar: none held when the reader was measured, so every reading is to be checked
       j.field("bar").fold(Double.PositiveInfinity)(_.string.toDouble)))
 
+  /** `examples.json`, fetched when the examples are asked for */
+  private def examples[R[_], Rest[_], A](lang: String)(p: A ! R)(using Split[Examples, R, Rest], In[Async, Rest])
+      : A ! Rest =
+    handle(p, Handler.general[Examples, Rest, A, A](pure)([X] => (op: Examples[X], k: X => A ! Rest) => op match
+      case Examples.Load() =>
+        val loaded = json("examples.json").map(_.map(Examples.of(_, lang)).filter(_.nonEmpty).toRight("none here"))
+          .recover { case e => Left(Option(e.getMessage).getOrElse(e.toString)) }
+        Async.fromFuture[Either[String, Vector[String]], Rest](loaded).flatMap(k)))
+
   def main(args: Array[String]): Unit =
     val words = Words(dom.document.documentElement.getAttribute("lang"))
     val root = Option(dom.document.getElementById("app")).getOrElse(dom.document.body)
@@ -35,6 +44,6 @@ object InTheBrowser:
       reader <- json("reader.json").map(_.flatMap(taught)).recover { case _ => None }
       app = App(Formulas(laws), words)
       page = ReaderInPage(reader, words.lang)
-      _ <- Async.start(Laminar.run(root, inLang)(page.handler(app.main[Browser]))).future
+      _ <- Async.start(Laminar.run(root, inLang)(page.handler(examples(words.lang)(app.main[Browser])))).future
     yield ()
     shown.failed.foreach(e => dom.console.error(e.toString))

@@ -1,0 +1,62 @@
+{
+ "en": [
+  "A 1200 kg car is driving at 50 km/h. What is its kinetic energy?",
+  "A 3 kg flowerpot stands on a balcony 12 m above the street. How much gravitational potential energy does it have?",
+  "I press on the floor with a force of 600 N over an area of 150 cm². What is the pressure?",
+  "How long does it take to drive 300 km at 80 km/h?",
+  "A train speeds up from 5 m/s to 25 m/s in 10 seconds. What is its acceleration?",
+  "A car slows down evenly from 20 m/s to 8 m/s in 6 seconds. What is its displacement in that time?",
+  "A cyclist starts at 3 m/s and accelerates at 2 m/s² for 5 seconds. What is the displacement?",
+  "What net force gives an 80 kg sled an acceleration of 1.5 m/s²?",
+  "I cycle at a constant 18 km/h against a friction force of 35 N. What power do I need?",
+  "How much net work is needed to bring a 1200 kg car from 10 m/s to 20 m/s?",
+  "In a crash test the net work was 12 kJ and the car stopped over a distance of 40 cm. What was the average impact force?",
+  "It is 5 km to my office. How long will the trip take?",
+  "What is the volume of a round tank 2 m wide and 3 m tall?"
+ ],
+ "pl": [
+  "Samochód o masie 1200 kg jedzie z prędkością 50 km/h. Jaka jest jego energia kinetyczna?",
+  "Doniczka o masie 3 kg stoi na balkonie 12 m nad ulicą. Ile wynosi jej energia potencjalna grawitacji?",
+  "Naciskam na podłogę siłą 600 N na powierzchni 150 cm². Jakie jest ciśnienie?",
+  "Ile czasu zajmie przejechanie 300 km z prędkością 80 km/h?",
+  "Pociąg przyspiesza od 5 m/s do 25 m/s w ciągu 10 sekund. Jakie ma przyspieszenie?",
+  "Samochód zwalnia równomiernie z 20 m/s do 8 m/s w ciągu 6 sekund. Jakie jest jego przemieszczenie w tym czasie?",
+  "Rowerzysta zaczyna z prędkością 3 m/s i przyspiesza 2 m/s² przez 5 sekund. Jakie jest przemieszczenie?",
+  "Jaka siła wypadkowa nadaje saniom o masie 80 kg przyspieszenie 1.5 m/s²?",
+  "Jadę rowerem ze stałą prędkością 18 km/h, a siła tarcia wynosi 35 N. Jakiej mocy potrzebuję?",
+  "Jaka praca wypadkowa jest potrzebna, aby rozpędzić samochód o masie 1200 kg z 10 m/s do 20 m/s?",
+  "W teście zderzeniowym praca wypadkowa wyniosła 12 kJ, a auto zatrzymało się na drodze 40 cm. Jaka była średnia siła uderzenia?",
+  "Do biura mam 5 km. Ile czasu zajmie mi droga?",
+  "Jaką objętość ma okrągły zbiornik o szerokości 2 m i wysokości 3 m?"
+ ],
+ "ru": [
+  "Автомобиль массой 1200 кг едет со скоростью 50 км/ч. Какова его кинетическая энергия?",
+  "Цветочный горшок массой 3 кг стоит на балконе на высоте 12 м. Какова его потенциальная энергия?",
+  "Я давлю на пол с силой 600 Н на площади 150 см². Какое получается давление?",
+  "Сколько времени нужно, чтобы проехать 300 км со скоростью 80 км/ч?",
+  "Поезд разгоняется от 5 м/с до 25 м/с за 10 секунд. Каково его ускорение?",
+  "Машина равномерно замедляется с 20 м/с до 8 м/с за 6 секунд. Каково её перемещение за это время?",
+  "Велосипедист начинает со скорости 3 м/с и разгоняется с ускорением 2 м/с² в течение 5 секунд. Каково перемещение?",
+  "Какая равнодействующая сила придаёт саням массой 80 кг ускорение 1.5 м/с²?",
+  "Я еду на велосипеде с постоянной скоростью 18 км/ч, сила трения 35 Н. Какая мощность мне нужна?",
+  "Какую работу должна совершить равнодействующая сила, чтобы разогнать машину массой 1200 кг с 10 м/с до 20 м/с?",
+  "В краш-тесте работа составила 12 кДж, а машина остановилась на пути 40 см. Какова средняя сила удара?",
+  "До работы мне 5 км. Сколько времени займёт дорога?",
+  "Каков объём круглого бака шириной 2 м и высотой 3 м?"
+ ],
+ "uk": [
+  "Автомобіль масою 1200 кг їде зі швидкістю 50 км/год. Яка його кінетична енергія?",
+  "Горщик із квітами масою 3 кг стоїть на балконі на висоті 12 м. Яка його потенціальна енергія?",
+  "Я тисну на підлогу із силою 600 Н на площі 150 см². Який виходить тиск?",
+  "Скільки часу потрібно, щоб проїхати 300 км зі швидкістю 80 км/год?",
+  "Поїзд розганяється від 5 м/с до 25 м/с за 10 секунд. Яке його прискорення?",
+  "Машина рівномірно сповільнюється з 20 м/с до 8 м/с за 6 секунд. Яке її переміщення за цей час?",
+  "Велосипедист починає зі швидкості 3 м/с і розганяється з прискоренням 2 м/с² протягом 5 секунд. Яке переміщення?",
+  "Яка рівнодійна сила надає саням масою 80 кг прискорення 1.5 м/с²?",
+  "Я їду на велосипеді зі сталою швидкістю 18 км/год, сила тертя 35 Н. Яка потужність мені потрібна?",
+  "Яку роботу має виконати рівнодійна сила, щоб розігнати машину масою 1200 кг з 10 м/с до 20 м/с?",
+  "У краш-тесті робота становила 12 кДж, а машина зупинилася на шляху 40 см. Яка середня сила удару?",
+  "До роботи мені 5 км. Скільки часу займе дорога?",
+  "Який об'єм круглого бака завширшки 2 м і заввишки 3 м?"
+ ]
+}
