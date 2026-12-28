@@ -27,7 +27,8 @@ final case class Sound(read: FoundLaw, theory: Theory):
 final case class Judged(laws: Vector[Judged.Standing], unproved: Vector[Sound], refused: Vector[(String, String)]):
   def said: String =
     val s = laws.map(l => s"${l.law.read.name}: ${l.law.law.left} = ${l.law.law.right}   " +
-      s"(${l.examples.size} examples, ${l.witnesses.size} places, ${l.sites} sites)")
+      s"(${l.examples.size} examples, ${l.witnesses.size} places, ${l.sites} sites)" +
+      l.witnesses.map(w => s"\n    ${w.source + 1}.${w.passage} ${w.quote}").mkString)
     (s"STAND ${laws.size}" +: s) ++ (s"UNPROVED ${unproved.size}" +: unproved.map(u =>
       s"${u.read.name}: ${u.law.left} = ${u.law.right}")) ++ (s"REFUSED ${refused.size}" +: refused.map((w, y) =>
       s"$w: $y")) mkString "\n"
@@ -45,8 +46,16 @@ object Judge:
     l.copy(out = slot(l.out), in = l.in.map(slot), formula = formula)
 
   /** units as books write them: "J/s", "kg⋅m^(2)/s^(2)", "N/m2" */
-  def unit(text: String): String = text.trim.replace("⋅", "*").replace("·", "*").replace("×", "*")
+  def unit(text: String): String =
+    named.foldLeft(text.trim) { case (t, (word, to)) => t.replaceAll(word, to) }
+    .replace("⋅", "*").replace("·", "*").replace("×", "*")
     .replaceAll("\\^\\((-?\\d+)\\)", "^$1").replaceAll("(?<=[A-Za-z])\\s+(?=[A-Za-z])", "*").replace("Ω", "ohm")
+
+  /** units said in words: "80 kilometres per hour" */
+  private val named = Vector("\\s+per\\s+(?=\\p{L})" -> "/", "\\s+squared\\b" -> "^2", "\\s+cubed\\b" -> "^3",
+    "\\bkilomet(?:re|er)s?\\b" -> "km", "\\bcentimet(?:re|er)s?\\b" -> "cm", "\\bmillimet(?:re|er)s?\\b" -> "mm",
+    "\\bmet(?:re|er)s?\\b" -> "m", "\\bkilograms?\\b" -> "kg", "\\bnewtons?\\b" -> "N", "\\bjoules?\\b" -> "J",
+    "\\bkilojoules?\\b" -> "kJ", "\\bwatts?\\b" -> "W", "\\bkilowatts?\\b" -> "kW", "\\bpascals?\\b" -> "Pa")
 
   private val figure = raw"-?\d[\d,]*(?:\.\d+)?(?:\s*[×x*·⋅]\s*10\s*\^?\s*\(?(-?\d+)\)?|[eE]([+-]?\d+))?".r
   private def number(t: String): Option[(BigDecimal, String, String)] = figure.findFirstMatchIn(t).map { m =>
@@ -85,7 +94,8 @@ object Judge:
       _ <- (e.vars.toSet -- l.in.map(_.name)).headOption.map(v => s"'$v' in the formula is no input").toLeft(())
       _ <- l.in.map(_.name).find(!e.vars.contains(_)).map(v => s"the input '$v' is not in the formula").toLeft(())
       there = numbers(l.at.quote)
-      _ <- (numbers(e.toString) -- there).filterNot(n => there.exists(a => there.exists(b => b != 0 && a / b == n)))
+      _ <- (numbers(e.toString) -- there - BigDecimal(0)).filterNot(n =>
+        there.exists(a => there.exists(b => b != 0 && a / b == n)))
         .headOption.map(n => s"the constant $n is not in its words").toLeft(())
       _ <- Either.cond(raw"\bpi\b".r.findFirstIn(e.toString).isEmpty || l.at.quote.contains('π') ||
         l.at.quote.contains("pi"), (),
@@ -109,10 +119,15 @@ object Judge:
         s.name -> okay.calc.Rational(samples((k * 3 + i * 5) % 8) + 20 * i)).toMap
       Expr.eval(b.law.right, at).toOption.map((v, _) => at + (b.law.left -> v))
     val fits = (0 until 6).toVector.map(fit)
-    x.size == y.size && x.size <= 7 && fits.forall(_.nonEmpty) && orders(x, y).exists(to => fits.flatten.forall { at =>
+    // energy = energy + energy fits everything: where all variables are of one dimension the form tells nothing
+    val tells = (x ++ y).map(_.dim).distinct.size > 1 || root(a.read.name) == root(b.read.name)
+    tells && x.size == y.size && x.size <= 7 && fits.forall(_.nonEmpty) &&
+      orders(x, y).exists(to => fits.flatten.forall { at =>
       Expr.eval(a.law.right, a.read.in.map(s => s.name -> at(to(s.name))).toMap).exists { (v, _) =>
         val (p, q) = (v.toBigDecimal, at(to(a.law.left)).toBigDecimal)
         (p - q).abs <= p.abs * BigDecimal("1e-9") } })
+  /** a name without the number that keeps it apart */
+  private def root(name: String) = name.replaceAll("-\\d+$", "")
   private val samples = Vector(2, 3, 5, 7, 11, 13, 17, 19)
 
   /** an example against its law: every number it gives is in the passage, and the law gives the answer as printed */
@@ -122,7 +137,8 @@ object Judge:
       p <- sources.lift(x.at.source).flatMap(_.passages.lift(x.at.passage)).toRight("no such passage")
       _ <- Either.cond(p.says(x.at.quote), (), "the question's words are not in the passage")
       _ <- Either.cond(p.says(x.said), (), "the answer's words are not in the passage")
-      written = numbers(p.text)
+      // a question may go on with what an example before it gave
+      written = sources(x.at.source).passages.take(x.at.passage + 1).map(q => numbers(q.text)).reduce(_ ++ _)
       _ <- x.given_.map(_._1).find(!names.contains(_)).map(n => s"'$n' is no variable of ${l.read.name}").toLeft(())
       _ <- Either.cond(names.contains(x.asked), (), s"the asked '${x.asked}' is no variable of ${l.read.name}")
       _ <- Either.cond(!x.given_.exists(_._1 == x.asked), (), "what is asked is given")

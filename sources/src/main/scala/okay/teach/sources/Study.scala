@@ -33,8 +33,8 @@ object Study:
       no.foreach(why => println(s"REFUSED $why"))
       sources.zipWithIndex.foreach((s, i) => Files.writeString(Path.of(dir, s"${i + 1}.txt"), s.text))
       def env(k: String, or: String) = sys.env.getOrElse(k, or)
-      val model = HttpBackend(env("TEACHER_URL", "http://127.0.0.1:8090/v1"),
-        env("TEACHER_MODEL", "plain/mlx-community/Qwen4-35B-A3B-oQ4e-mtp"))
+      val model = Kept(HttpBackend(env("TEACHER_URL", "http://127.0.0.1:8090/v1"),
+        env("TEACHER_MODEL", "plain/mlx-community/Qwen4-35B-A3B-oQ4e-mtp")), Path.of(dir, "replies"))
       val from = System.nanoTime()
       val judged = run(Llm.on(model)(study[Llm](sources, println)))
       val said = (no.map("REFUSED " + _) :+ judged.said :+ f"${(System.nanoTime() - from) / 1e9}%.0f s").mkString("\n")

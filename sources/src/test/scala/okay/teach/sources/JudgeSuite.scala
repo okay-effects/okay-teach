@@ -55,6 +55,9 @@ class JudgeSuite extends munit.FunSuite:
     assertEquals(q("1,200 J"), Some(("1200", 2)))
     assertEquals(q("18%"), Some(("9/50", 2)))
     assertEquals(q("nothing"), None)
+    assertEquals(q("80 kilometres per hour"), Some(("200/9", 1)))
+    assertEquals(q("15 metres per second"), Some(("15", 2)))
+    assertEquals(q("4 hours"), Some(("14400", 1)))
     assertEquals(Judge.quantity("180º").get._1.value.toBigDecimal.toDouble, math.Pi, 1e-9)
 
   test("names with hyphens become names of a formula; a question said in two sentences of a passage"):
@@ -81,3 +84,30 @@ class JudgeSuite extends munit.FunSuite:
     val round = FoundLaw("round", "", a, Vector(Slot("pitch", "", "m")), "pi * pitch^2", At(0, 0, "A = π r^2"))
     assert(Judge.sound(round, Vector(source("https://a.b/", "A = π r^2"))).isRight)
     assert(Judge.sound(round.copy(at = At(0, 0, "A = r^2")), Vector(source("https://a.b/", "A = r^2"))).isLeft)
+
+  test("a sum of energies is no witness of another sum of energies; what an example before gave may be used"):
+    val j = Vector(Slot("b", "", "J"), Slot("c", "", "J"))
+    def sum(name: String, at: Int) = FoundLaw(name, "", Slot("a", "", "J"), j, "b + c", At(at, 0, "energy"))
+    val two = Vector(book.copy(passages = Vector(Passage("", "energy"))),
+      blog.copy(passages = Vector(Passage("", "energy"))))
+    assertEquals(Judge(two, Vector(sum("work", 0), sum("total-energy", 1)), Vector.empty).laws.size, 0)
+    assertEquals(Judge(two, Vector(sum("total-energy", 0), sum("total-energy-2", 1)), Vector.empty).laws.size, 1)
+    val next = book.copy(passages = Vector(Passage("", "The speed is 0.500 m/s. KE = (1)/(2) mv^(2)"),
+      Passage("", "What is the energy of 30.0 kg? It is 3.75 J")))
+    val x = example.copy(at = At(0, 1, "What is the energy of 30.0 kg?"), said = "3.75 J")
+    assertEquals(Judge(Vector(next), Vector(law), Vector(x)).laws.size, 1)
+
+  test("replies are kept: the same question is not asked twice; another one is"):
+    import okay.llm.{Ask, Llm, Programs, Timing}
+    import okay.scala3.*
+    var asked = 0
+    val model = new Llm.Backend:
+      def name = "m"
+      def count(ask: Ask) = 1
+      def start(ask: Ask) = { asked += 1; val it = Iterator("one ", "two"); new Llm.Generation {
+        def next() = it.nextOption()
+        def text = "one two"; def timing = Timing(1, 1, 2, 1); def byStop = true; def close() = () } }
+    val kept = Kept(model, java.nio.file.Files.createTempDirectory("kept"))
+    def say(t: String) = run(Llm.on(kept)(Llm.complete[Llm](Programs.user(t)))).reply.content
+    assertEquals(Vector("a", "a", "b").map(say), Vector.fill(3)("one two"))
+    assertEquals(asked, 2)

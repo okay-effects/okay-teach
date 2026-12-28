@@ -9,7 +9,8 @@ import scala.jdk.CollectionConverters.*
 object MathText:
   def apply(math: Element): String =
     of(math).replaceAll("[\\u2061\\u2062\\u2063\\u2064\\u200b]", " ").replace('\u2212', '-')
-      .replaceAll("\\s+", " ").trim
+      .replaceAll("\\s+", " ")
+      .replaceAll("(?<=\\d) ?\\. ?(?=\\d)", ".").trim   // "9 . 80" is one number set in pieces
 
   private def of(e: Element): String =
     val kids = e.children.asScala.toVector.filterNot(c => dropped(name(c)))

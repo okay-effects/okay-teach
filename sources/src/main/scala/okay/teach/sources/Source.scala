@@ -7,7 +7,7 @@ final case class Passage(heading: String, text: String):
   def has(quote: String): Boolean = Source.plain(quote).nonEmpty && Source.plain(text).contains(Source.plain(quote))
   /** every sentence of these words is there, letter for letter: a question may stand in two places of a passage */
   def says(words: String): Boolean = has(words) || {
-    val sentences = Source.plain(words).split("(?:\\.\\.\\.|…|[.?!:](?= ))").map(_.trim).filter(_.nonEmpty)
+    val sentences = words.split("(?:\\.\\.\\.|…|[.?!:](?=\\s))").map(_.trim).filter(_.nonEmpty)
     sentences.nonEmpty && sentences.forall(has) }
 
 /** LITERATURE AS IT WAS READ (specs/links.md §1): the link, its title, the day, its passages */
@@ -17,7 +17,9 @@ final case class Source(url: String, title: String, fetched: LocalDate, passages
   def text: String = (s"$url\n$title\n$fetched\n" +: passages.map(p => s"# ${p.heading}\n${p.text}\n")).mkString("\n")
 
 object Source:
-  private[sources] def plain(s: String): String = s.replaceAll("[\\s\\u00a0\\u2009\\u202f]+", " ").trim
+  /** letters as they are; blanks, and one sign drawn in two ways, tell nothing */
+  private[sources] def plain(s: String): String = s.replaceAll("[\\s\\u00a0\\u2009\\u202f]+", "")
+    .replace('\u2223', '|').replace('\u2212', '-').replace('\u2013', '-').replace('\u2019', '\'').replace('·', '⋅')
 
   /** a page or a PDF made a source, or why it gives nothing */
   def read(url: String, kind: String, body: Array[Byte], day: LocalDate): Either[String, Source] =
