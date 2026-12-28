@@ -20,6 +20,7 @@ The queue, in order. `[~]` in progress, `[x]` done (with its outcome), `[ ]` nex
   examples of the book that come out as printed (86 s); of pressure P = F/A is found, unproved from one site (17 s).
   All 8 links (2026-12-28, 619 s, before the mends of fee86a3): 6 laws stood, 28 unproved, 35 refused; one stood wrongly
   (work = energy + energy, by its form alone). Replies are kept in `<dir>/replies` now: a second run asks nothing again.
+  The reader's domain (`Formulas`, `Said`, `HoleKind.Quantity`; spec §5): from laws as data to a `DomainSpec`, JVM and JS.
 - **Next**: (1) `Study` on all 8 links again, its report read by hand against the pages; (2) sources that disagree shown side by
   side (§2.5), the split of examples; (3) the reader's domain from the theory, taught and measured on
   sealed examples; (4) the page on okay-ui; (5) the command `okay-teach app`.

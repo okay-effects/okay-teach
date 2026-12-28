@@ -9,6 +9,8 @@ enum HoleKind:
   case Enum(options: Vector[String], shown: Map[String, String] = Map.empty)
   /** the numbers the text writes, after the fixed `extra` options ("none") */
   case Numbers(extra: Vector[String] = Vector.empty)
+  /** the quantities the text says that have the dimension of this unit: "30 kg" is offered for a mass, never a speed */
+  case Quantity(unit: String)
   /** options a named function computes from the text: `differences` (b − a of two numbers it writes) */
   case Derived(fn: String)
   /** the members of a named list of the data */
@@ -53,6 +55,8 @@ object DomainSpec:
     case HoleKind.Enum(os, _) => os
     case HoleKind.Numbers(extra) => extra ++ numbers(text)
     case HoleKind.Derived(fn) => derived(fn, text)
+    case HoleKind.Quantity(unit) => okay.calc.Units.parse(unit).toVector.flatMap(u =>
+      okay.teach.equations.Said.in(text).filter(_.quantity.dim == u.dim).map(_.words))
     case HoleKind.Data(source) => data.getOrElse(source, Vector.empty)
     case HoleKind.Either(of) => of.flatMap((key, kind) => made(kind, data, text).map(v => s"$key: $v"))
 
@@ -127,6 +131,7 @@ object DomainSpec:
     case HoleKind.Numbers(extra) => Vector("kind" -> s("numbers")) ++
       Option.when(extra.nonEmpty)("extra" -> Json.Arr(extra.map(s)))
     case HoleKind.Derived(fn) => Vector("kind" -> s("derived"), "fn" -> s(fn))
+    case HoleKind.Quantity(unit) => Vector("kind" -> s("quantity"), "unit" -> s(unit))
     case HoleKind.Data(src) => Vector("kind" -> s("data"), "source" -> s(src))
     case HoleKind.Either(of) => Vector("kind" -> s("either"),
       "of" -> Json.Arr(of.map((key, kind) => Json.obj((("key" -> s(key)) +: kindJson(kind))*))))
@@ -151,6 +156,7 @@ object DomainSpec:
         Right(HoleKind.Enum(strings(h, "options"), shown))
       case Some("numbers") => Right(HoleKind.Numbers(strings(h, "extra")))
       case Some("derived") => str(h, "fn").toRight("derived without fn").map(HoleKind.Derived(_))
+      case Some("quantity") => str(h, "unit").toRight("quantity without unit").map(HoleKind.Quantity(_))
       case Some("data") => str(h, "source").toRight("data without source").map(HoleKind.Data(_))
       case Some("either") =>
         h.field("of").fold(Vector.empty[Json])(_.list).foldLeft[scala.util.Either[String, Vector[(String, HoleKind)]]](

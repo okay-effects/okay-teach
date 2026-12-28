@@ -2,6 +2,7 @@ package okay.teach.sources
 
 import okay.llm.{HttpBackend, Llm}
 import okay.scala3.*
+import okay.teach.{Formula, Formulas, Named}
 
 import java.nio.file.{Files, Path}
 
@@ -39,5 +40,9 @@ object Study:
       val judged = run(Llm.on(model)(study[Llm](sources, println)))
       val said = (no.map("REFUSED " + _) :+ judged.said :+ f"${(System.nanoTime() - from) / 1e9}%.0f s").mkString("\n")
       Files.writeString(Path.of(dir, "report.txt"), said)
+      // what stands, as data for the reader's domain; each law where it was read
+      val laws = judged.laws.map(l => Formula(l.law.read.name, l.law.read.about, (l.law.read.out +: l.law.read.in)
+        .map(v => Named(v.name, v.means, Judge.unit(v.unit))), l.law.law.right.toString))
+      Files.writeString(Path.of(dir, "laws.json"), Formulas.toJson(laws).render)
       println(said)
     case _ => println("Study <links.txt> <dir>"); sys.exit(2)

@@ -58,6 +58,14 @@ energy used, a bill split): easy to check, so what fails is the way and not the 
 A domain of formulas first: the engine is there. Rules (law, tariffs) are the next kind, by okay-study's way. A subject
 of opinions has no judge, and none is made for it.
 
+## 5. The reader's domain
+
+A question about laws has one meaning to choose: WHAT IS ASKED OF WHICH LAW (`Formulas`, a line "find: speed from kinetic
+energy, mass"). The values follow by code. `Said` finds the quantities a text says, with units as people write them in
+English, Polish, Russian and Ukrainian, and a variable is offered only those of its own dimension: "30 kg" is never a
+speed. So the small model chooses from a short list and never writes a number; the law computes; what the text does not
+say is `not said`, and the page asks for it. The laws come as data (`laws.json`, left by `Study`).
+
 ## Done when
 
 `okay-teach app links.txt` with nobody between makes a page that answers sealed exercises of the sources, and its report
