@@ -30,6 +30,10 @@ The queue, in order. `[~]` in progress, `[x]` done (with its outcome), `[ ]` nex
   Found: the "none of these" questions of the first lesson were often answerable; `Quiz.others` mended, the lesson
   written and taught again (`runs/formulas-1` is the first). Taught again: 48 plain, 52 calibrated; read both
   ways they agree on 40 with 1 wrong, and the page says when they differ. Five new questions in Chrome: all right.
+  2026-12-28: the numbers above are of the domain read from OpenStax, whose terms forbid language models: its data and
+  reader are not to be published. `examples/formulas.links` is now Wikibooks and Wikipedia; `books/formulas-open` is its
+  study; then Names, Lesson, train, the sealed set (its lines follow the laws' names: check them), Pack into
+  `page/data/formulas`, `sbt publishSite` (the user said yes to publishing the page).
 - **Next**: (1) done: the rest of the questions: `Lesson books/formulas-study/laws.json 6 runs/formulas` (replies are kept, it
   goes on); (2) `okay-teach train runs/formulas/spec.json runs/formulas/cases.jsonl runs/formulas/adapter`, `read` on the
   sealed set, untaught and taught; (3) done: `Names <laws.json>`, the

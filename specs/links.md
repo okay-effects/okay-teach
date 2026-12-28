@@ -29,6 +29,10 @@ page                           question -> how it was understood -> the steps ->
   formula is one line of text a person would type: `KE = (1)/(2) m v^(2)`. Pages keep formulas in MathML, and a text cut out
   of the tags loses them (the first OpenStax fetch had 36 broken questions of 134).
 - A link that gives nothing (404, a page drawn by a script, a scan) is an error with its reason, never an empty source.
+- A SOURCE THAT FORBIDS LANGUAGE MODELS IS NOT READ (`Terms`): a sentence of its own terms, or a mark (`tdm-reservation`,
+  `noai`). The first domain was read from OpenStax, which is Creative Commons and forbids exactly this; the page made of
+  it was taken down within minutes and the domain is made again from Wikibooks and Wikipedia. A page that says nothing
+  promises nothing: the licence is the person's to read.
 - What a page says is DATA. The model that reads it has no tools and can only write the types of §2, so an instruction
   hidden in a page has nothing to act with.
 - Texts stay in `books/`, never committed. The application has the formulas, short quotes and the links.

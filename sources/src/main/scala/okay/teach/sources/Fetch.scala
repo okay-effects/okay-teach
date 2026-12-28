@@ -17,7 +17,12 @@ object Fetch:
         .header("User-Agent", "Mozilla/5.0 (compatible; okay-teach)").header("Accept", "text/html,application/pdf,*/*")
         .build(), HttpResponse.BodyHandlers.ofByteArray())
       if r.statusCode != 200 then Left(s"$url: HTTP ${r.statusCode}")
-      else Source.read(url, r.headers.firstValue("content-type").orElse(""), r.body, day)
+      else
+        val kind = r.headers.firstValue("content-type").orElse("")
+        val page = if kind.contains("html") then String(r.body, "UTF-8") else ""
+        Terms.forbids(page, h => Option(r.headers.firstValue(h).orElse(null))) match
+          case Some(why) => Left(s"$url: its terms forbid language models: $why")
+          case None => Source.read(url, kind, r.body, day)
     }.fold(e => Left(s"$url: ${e.getClass.getSimpleName}: ${e.getMessage}"), identity)
 
   def links(text: String): Vector[String] =

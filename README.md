@@ -21,6 +21,4 @@ The tools: `specs/teach.md`. The work: `SPRINT.md`. Built on [okay-effects](http
 ## A page from links to literature
 
 A person gives links; the laws in the texts are found, judged by code and put into a page that reads questions in one's
-own words with a small model, in the browser: <https://okay-effects.github.io/okay-teach/> (`specs/links.md`). The first
-domain is read from `examples/formulas.links`: OpenStax College Physics 2e (CC BY 4.0) and Wikipedia (CC BY-SA 4.0),
-quoted beside each formula with a link.
+own words with a small model, in the browser (`specs/links.md`). A source whose terms forbid language models is not read.
