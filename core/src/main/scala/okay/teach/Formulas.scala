@@ -4,10 +4,15 @@ import okay.calc.{Quantity, Units}
 import okay.effects.json.Json
 import okay.teach.equations.{Said, Step, Theory}
 
-/** a variable of a law as its page will say it: its name there, what it is, its unit */
-final case class Named(name: String, means: String, unit: String)
-/** A LAW READY FOR USE: its name, what it computes, its variables (the left first), its right side as text */
-final case class Formula(name: String, about: String, vars: Vector[Named], right: String)
+/** a variable of a law as its page will say it: its name there, what it is, its unit; `in`: what it is called in other
+ * languages ("ru" -> "масса") */
+final case class Named(name: String, means: String, unit: String, in: Map[String, String] = Map.empty)
+/** where a law was read: the page's address and its very words */
+final case class Place(url: String, words: String)
+/** A LAW READY FOR USE: its name, what it computes, its variables (the left first), its right side as text, where it
+ * was read */
+final case class Formula(name: String, about: String, vars: Vector[Named], right: String,
+    from: Vector[Place] = Vector.empty)
 
 /**
  * LAWS AS A READER'S DOMAIN (specs/links.md §5). A question about them has one meaning to choose, WHAT IS ASKED OF
@@ -82,6 +87,8 @@ object Formulas:
       if w.name.split("[_-]").forall(_.count(_.isLetter) > 2) then words(w.name)
       else w.means.replaceAll("\\s*[(,;:].*$", "").trim
     if f.vars.map(of).distinct.size == f.vars.size && of(v).nonEmpty then of(v) else words(v.name)
+  /** its label in a language, where it has one */
+  def label(f: Formula, v: Named, language: String): String = v.in.getOrElse(language, label(f, v))
   def say(f: Formula, v: Named): String =
     s"${label(f, v)} from ${f.vars.filter(_.name != v.name).map(label(f, _)).mkString(", ")}"
 
@@ -92,6 +99,10 @@ object Formulas:
   // THE JSON FORM: a page and a lesson read the laws a study left
   def toJson(laws: Vector[Formula]): Json = Json.Arr(laws.map(f => Json.obj("name" -> Json.Str(f.name),
     "about" -> Json.Str(f.about), "right" -> Json.Str(f.right), "vars" -> Json.Arr(f.vars.map(v => Json.obj(
-      "name" -> Json.Str(v.name), "means" -> Json.Str(v.means), "unit" -> Json.Str(v.unit)))))))
+      "name" -> Json.Str(v.name), "means" -> Json.Str(v.means), "unit" -> Json.Str(v.unit),
+      "in" -> Json.obj(v.in.toVector.sorted.map((l, w) => l -> Json.Str(w))*)))),
+    "from" -> Json.Arr(f.from.map(p => Json.obj("url" -> Json.Str(p.url), "words" -> Json.Str(p.words)))))))
   def fromJson(j: Json): Vector[Formula] = j.list.toVector.map(f => Formula(f("name").string, f("about").string,
-    f("vars").list.toVector.map(v => Named(v("name").string, v("means").string, v("unit").string)), f("right").string))
+    f("vars").list.toVector.map(v => Named(v("name").string, v("means").string, v("unit").string,
+      v.field("in").fold(Map.empty)(_.record.map((l, w) => l -> w.string).toMap))), f("right").string,
+    f.field("from").toVector.flatMap(_.list).map(p => Place(p("url").string, p("words").string))))

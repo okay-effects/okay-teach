@@ -55,9 +55,38 @@ lazy val sources = (project in file("sources")).dependsOn(core.jvm)
     libraryDependencies ++= Seq("org.jsoup" % "jsoup" % "1.24.1", "org.apache.pdfbox" % "pdfbox" % "3.0.5", munit.value),
     fork := true, run / baseDirectory := (ThisBuild / baseDirectory).value)
 
+/** THE PAGE OF ANY LAWS (specs/links.md §6): one program on okay-ui; the laws, where they were read and the taught
+ * reader come as data beside it */
+lazy val pageJS = page.js
+lazy val page = crossProject(JVMPlatform, JSPlatform).crossType(CrossType.Full).in(file("page")).dependsOn(core)
+  .settings(name := "okay-teach-page", publish / skip := true,
+    resolvers ++= Seq("okay-faces" at "https://okay-effects.github.io/okay-faces/maven",
+      "okay-http" at "https://okay-effects.github.io/okay-http/maven",
+      "okay-ui" at "https://okay-effects.github.io/okay-ui/maven"),
+    libraryDependencies ++= Seq("io.github.okay-effects" %%% "okay-ui" % "0.1.0", munit.value))
+  .jsSettings(libraryDependencies += "io.github.okay-effects" %%% "okay-llm-qwen-browser" % "0.1.0",
+    scalaJSUseMainModuleInitializer := true, Compile / mainClass := Some("okay.teach.page.InTheBrowser"))
+
+/** `sbt -Dpage.data=<dir> web`: the page in page/js/target/web — the program and what the directory holds (laws.json,
+ * and reader.json with its adapter when a reader is taught) */
+val web = taskKey[File]("the page, with the data of -Dpage.data")
+
 lazy val root = (project in file("."))
-  .aggregate(equations.jvm, equations.js, core.jvm, core.js, mlx, domains, sources)
-  .settings(publish / skip := true)
+  .aggregate(equations.jvm, equations.js, core.jvm, core.js, mlx, domains, sources, page.jvm, page.js)
+  .settings(web := {
+    val linked = (pageJS / Compile / fullLinkJS).value.data.publicModules.head.jsFileName
+    val from = (pageJS / Compile / fullLinkJS / scalaJSLinkerOutputDirectory).value / linked
+    val out = (pageJS / target).value / "web"
+    IO.delete(out)
+    IO.copyDirectory((ThisBuild / baseDirectory).value / "page" / "web", out)
+    sys.props.get("page.data").foreach(d => IO.copyDirectory(file(d), out))
+    // the script named by its content: a page reloaded after a publish never runs an old one
+    val hash = Hash.toHex(Hash(from)).take(12)
+    IO.copyFile(from, out / s"main-$hash.js")
+    IO.write(out / "index.html", IO.read(out / "index.html").replace("main.js", s"main-$hash.js"))
+    out
+  },
+    publish / skip := true)
 
 /** THE DOMAINS TAUGHT, and the command `teach` (write, train, read): okay-tax's rules first */
 lazy val domains = (project in file("domains")).dependsOn(mlx)

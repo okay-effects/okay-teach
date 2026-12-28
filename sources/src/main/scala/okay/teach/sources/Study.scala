@@ -2,7 +2,7 @@ package okay.teach.sources
 
 import okay.llm.{HttpBackend, Llm}
 import okay.scala3.*
-import okay.teach.{Formula, Formulas, Named}
+import okay.teach.{Formula, Formulas, Named, Place}
 
 import java.nio.file.{Files, Path}
 
@@ -42,7 +42,8 @@ object Study:
       Files.writeString(Path.of(dir, "report.txt"), said)
       // what stands, as data for the reader's domain; each law where it was read
       val laws = judged.laws.map(l => Formula(l.law.read.name, l.law.read.about, (l.law.read.out +: l.law.read.in)
-        .map(v => Named(v.name, v.means, Judge.unit(v.unit))), l.law.law.right.toString))
+        .map(v => Named(v.name, v.means, Judge.unit(v.unit))), l.law.law.right.toString,
+        l.witnesses.map(w => Place(sources(w.source).url, w.quote)).distinct))
       Files.writeString(Path.of(dir, "laws.json"), Formulas.toJson(laws).render)
       println(said)
     case _ => println("Study <links.txt> <dir>"); sys.exit(2)

@@ -24,9 +24,12 @@ The queue, in order. `[~]` in progress, `[x]` done (with its outcome), `[ ]` nex
   The report on 8 links read by hand (533 s): 8 laws stand and all are right, 28 unproved, 27 refused. The questions
   (`Quiz`, `Lesson <laws.json> <n> <dir>`): drawn, written by the 35B, labelled by code; 34 of 108 replies written, about
   92 of 100 questions kept. Sealed: `data/formulas.heldout.tsv` (64, written before them; `okay-teach check`: 64 reached).
+  The page (`page/`, spec §6): one program, the laws with their sources as data; played in Chrome with no reader taught
+  (the list, a wrong unit refused, 1200 kg at 72 km/h = 240 kJ). Not yet seen with a taught reader.
 - **Next**: (1) the rest of the questions: `Lesson books/formulas-study/laws.json 6 runs/formulas` (replies are kept, it
   goes on); (2) `okay-teach train runs/formulas/spec.json runs/formulas/cases.jsonl runs/formulas/adapter`, `read` on the
-  sealed set, untaught and taught; (3) the page on okay-ui; (4) the command `okay-teach app`. `sbt domains/run` hung once
+  sealed set, untaught and taught; (3) `reader.json` for the page (spec, adapter, bar) and the names of the
+  variables in other languages (`Named.in`, asked of the 35B); (4) the command `okay-teach app`. `sbt domains/run` hung once
   with nothing to do: run `Teach` by its class path.
 - **Resume**: the model is asked by its plain name (no abilities) on :8090, when no other session measures there.
 

@@ -66,6 +66,20 @@ English, Polish, Russian and Ukrainian, and a variable is offered only those of 
 speed. So the small model chooses from a short list and never writes a number; the law computes; what the text does not
 say is `not said`, and the page asks for it. The laws come as data (`laws.json`, left by `Study`).
 
+## 6. The page
+
+One program for any laws (`page`: `App` on okay-ui, played in tests as a person would), and the subject is data beside
+it: `laws.json` (the laws, each with the address and the words it was read at) and `reader.json` (the domain the reader was
+taught in, its adapter named by its content, the bar). A new subject is new data, not a new program.
+
+- A question is read by the taught 0.6B in the page; nothing written leaves it. HOW IT WAS UNDERSTOOD stands beside
+  every answer; a reading under the bar says it is unsure.
+- What was not said is asked for, with its unit; Earth's gravity is taken when unsaid, and told.
+- The answer stands with its steps, the law and where it was read.
+- With no model (no GPU, no reader taught yet) the same is chosen from the list of all that can be computed.
+
+`sbt -Dpage.data=<dir> web` puts it in `page/js/target/web`.
+
 ## Done when
 
 `okay-teach app links.txt` with nobody between makes a page that answers sealed exercises of the sources, and its report
