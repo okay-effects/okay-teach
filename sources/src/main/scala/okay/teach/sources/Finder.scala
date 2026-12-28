@@ -34,10 +34,10 @@ object Finder:
       "a definition of a unit, not a step of a derivation. None is a good answer: an empty list.\n" +
       "quote: the words of the passage with the formula, copied letter for letter, at most one line.\n" +
       "name: two or three plain words with hyphens for what comes out (kinetic-energy).\n" +
-      "about: one line, what is computed from what.\nout, in: each variable with a short plain lower-case name " +
-      "(mass, speed), what it means, and its unit in SI symbols (kg, m, s, m/s, m/s^2, N, J, W, Pa, m^2); a plain number " +
+      "about: one line, what is computed from what.\nout, in: each variable with a short plain lower-case name, " +
+      "letters and _ only (mass, net_force), what it means, and its unit in SI symbols (kg, m, s, m/s, m/s^2, N, J, W, Pa, m^2); a plain number " +
       "or an amount of money has the unit 1.\n" +
-      "formula: the right side alone, over the names of `in`, with + - * / ^ ( ) sqrt; every product with its *.\n" +
+      "formula: the right side alone, over the names of `in` and no others, with + - * / ^ ( ) sqrt; every product with its *.\n" +
       "Reply with JSON only."
   private def examplesTask(laws: Vector[Sound]) =
     "You read a passage and list its worked examples: a question with numbers whose answer the passage itself gives. An " +
@@ -65,9 +65,9 @@ object Finder:
   private def slotOf(j: Json) = Slot(s(j, "name"), s(j, "means"), s(j, "unit"))
 
   def laws[R[_]](p: Passage, source: Int, passage: Int)(using In[Llm, R]): Vector[FoundLaw] ! R =
-    each(p, part => ask(lawsTask, p, part, "laws", lawsShape)).map(_.map(j => FoundLaw(s(j, "name"), s(j, "about"),
+    each(p, part => if !states(part) then pure(Vector.empty) else ask(lawsTask, p, part, "laws", lawsShape)).map(_.map(j => Judge.tidy(FoundLaw(s(j, "name"), s(j, "about"),
       slotOf(j.field("out").getOrElse(Json.obj())), j.field("in").toVector.flatMap(_.list).map(slotOf), s(j, "formula"),
-      At(source, passage, s(j, "quote")))))
+      At(source, passage, s(j, "quote"))))))
 
   def examples[R[_]](p: Passage, source: Int, passage: Int, laws: Vector[Sound])(
       using In[Llm, R]): Vector[FoundExample] ! R =
@@ -79,5 +79,8 @@ object Finder:
   private def each[A, R[_]](p: Passage, f: String => Vector[A] ! R): Vector[A] ! R =
     parts(p.text).filter(worth).foldLeft(pure[Vector[A], R](Vector.empty))((acc, t) =>
       acc.flatMap(done => f(t).map(done ++ _)))
+  /** a formula is written with a sign, or said in words of reckoning */
+  private[sources] def states(t: String): Boolean = t.contains('=') ||
+    raw"(?i)\b(?:times|divided|product|ratio|multipl\w+|per unit|sum of|difference between)\b".r.findFirstIn(t).nonEmpty
   /** a text with no sign of a formula and no number has neither a law nor an example */
   private[sources] def worth(t: String): Boolean = t.exists(_.isDigit) || t.contains('=')

@@ -51,3 +51,15 @@ class JudgeSuite extends munit.FunSuite:
     assertEquals(q("1,200 J"), Some(("1200", 2)))
     assertEquals(q("18%"), Some(("9/50", 2)))
     assertEquals(q("nothing"), None)
+    assertEquals(Judge.quantity("180º").get._1.value.toBigDecimal.toDouble, math.Pi, 1e-9)
+
+  test("names with hyphens become names of a formula; a question said in two sentences of a passage"):
+    val l = Judge.tidy(FoundLaw("net-work", "", Slot("net-work", "", "J"),
+      Vector(Slot("net-force", "", "N"), Slot("force", "", "N"), Slot("distance moved", "", "m")),
+      "(net-force - force) * distance moved", At(0, 0, "")))
+    assertEquals((l.out.name, l.in.map(_.name), l.formula),
+      ("net_work", Vector("net_force", "force", "distance_moved"), "(net_force - force) * distance_moved"))
+    val p = book.passages.head
+    assert(p.says("A 30.0-kg package moves at 0.500 m/s. A car has 2.50 × 10^(3) kg."))
+    assert(!p.says("A 30.0-kg package moves at 0.500 m/s. A car has 3 kg."))
+    assert(Finder.states("speed is distance divided by time") && !Finder.states("a body of 3 kg"))

@@ -36,6 +36,14 @@ object Judged:
   final case class Standing(law: Sound, witnesses: Vector[At], sites: Int, examples: Vector[(FoundExample, Worked)])
 
 object Judge:
+  /** the names made names of a formula: "net-force" there would be net less force */
+  def tidy(l: FoundLaw): FoundLaw =
+    def name(n: String) = n.trim.replaceAll("[^\\p{L}\\p{Nd}]+", "_").stripPrefix("_").stripSuffix("_")
+    val formula = (l.out +: l.in).map(_.name).filter(n => n.nonEmpty && name(n) != n).sortBy(-_.length)
+      .foldLeft(l.formula)((f, n) => f.replace(n, name(n)))
+    def slot(s: Slot) = s.copy(name = name(s.name))
+    l.copy(out = slot(l.out), in = l.in.map(slot), formula = formula)
+
   /** units as books write them: "J/s", "kg⋅m^(2)/s^(2)", "N/m2" */
   def unit(text: String): String = text.trim.replace("⋅", "*").replace("·", "*").replace("×", "*")
     .replaceAll("\\^\\((-?\\d+)\\)", "^$1").replaceAll("(?<=[A-Za-z])\\s+(?=[A-Za-z])", "*").replace("Ω", "ohm")
@@ -48,12 +56,14 @@ object Judge:
 
   /** "2.50 × 10^(3) kg" as a quantity, with the significant figures printed */
   def quantity(text: String): Option[(Quantity, Int)] = number(text.replace('\u2212', '-')).flatMap { (v, printed, rest) =>
-    val u = rest.trim.stripPrefix("%").trim.stripSuffix(".")
+    val angle = Set("°", "º", "deg", "degrees")(rest.trim)
+    val u = if angle then "" else rest.trim.stripPrefix("%").trim.stripSuffix(".")
     Units.parse(unit(u)).map { s =>
       val digits = printed.filter(_.isDigit).dropWhile(_ == '0')
       // the zeros at the end of a whole number may be only its size
       val figures = if printed.contains('.') then digits.length else digits.reverse.dropWhile(_ == '0').length
-      val value = if rest.trim.startsWith("%") then v / 100 else v
+      // an angle is a number of radians
+      val value = if angle then v * BigDecimal(math.Pi) / 180 else if rest.trim.startsWith("%") then v / 100 else v
       (Quantity(okay.calc.Rational.of(value) * s.scale, s.dim), figures.max(1)) } }
 
   /** the numbers written in a text, by value */
@@ -99,8 +109,8 @@ object Judge:
     val names = l.theory.dims
     for
       p <- sources.lift(x.at.source).flatMap(_.passages.lift(x.at.passage)).toRight("no such passage")
-      _ <- Either.cond(p.has(x.at.quote), (), "the question's words are not in the passage")
-      _ <- Either.cond(p.has(x.said), (), "the answer's words are not in the passage")
+      _ <- Either.cond(p.says(x.at.quote), (), "the question's words are not in the passage")
+      _ <- Either.cond(p.says(x.said), (), "the answer's words are not in the passage")
       written = numbers(p.text)
       _ <- x.given_.map(_._1).find(!names.contains(_)).map(n => s"'$n' is no variable of ${l.read.name}").toLeft(())
       _ <- Either.cond(names.contains(x.asked), (), s"the asked '${x.asked}' is no variable of ${l.read.name}")

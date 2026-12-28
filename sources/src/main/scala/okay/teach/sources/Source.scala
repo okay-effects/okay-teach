@@ -5,6 +5,10 @@ import java.time.LocalDate
 /** a heading and the text under it, a paragraph a line; an example or an exercise of the page is one passage */
 final case class Passage(heading: String, text: String):
   def has(quote: String): Boolean = Source.plain(quote).nonEmpty && Source.plain(text).contains(Source.plain(quote))
+  /** every sentence of these words is there, letter for letter: a question may stand in two places of a passage */
+  def says(words: String): Boolean = has(words) || {
+    val sentences = Source.plain(words).split("(?:\\.\\.\\.|…|[.?!:](?= ))").map(_.trim).filter(_.nonEmpty)
+    sentences.nonEmpty && sentences.forall(has) }
 
 /** LITERATURE AS IT WAS READ (specs/links.md §1): the link, its title, the day, its passages */
 final case class Source(url: String, title: String, fetched: LocalDate, passages: Vector[Passage]):
