@@ -15,15 +15,15 @@ final case class FoundLaw(name: String, about: String, out: Slot, in: Vector[Slo
 
 /** A WORKED EXAMPLE AS IT WAS READ: of which law (its name), what is given ("speed" -> "0.500 m/s"), what is asked, the
  * answer as printed; `at.quote` is the question, `said` the words with the answer */
-final case class FoundExample(law: String, given_ : Vector[(String, String)], asked: String, answer: String, said: String,
-    at: At)
+final case class FoundExample(law: String, given_ : Vector[(String, String)], asked: String, answer: String,
+    said: String, at: At)
 
 /** a law that passed what code can say against it alone */
 final case class Sound(read: FoundLaw, theory: Theory):
   def law: Law = theory.laws.head
 
-/** WHAT STANDS AND WHAT DOES NOT (specs/links.md §2). `witnesses`: for each law standing, where it was read; `examples`:
- * those a law answers as the source does; `unproved`: sound, but with one witness and no example */
+/** WHAT STANDS AND WHAT DOES NOT (specs/links.md §2). `witnesses`: for each law standing, where it was read;
+ * `examples`: those a law answers as the source does; `unproved`: sound, but with one witness and no example */
 final case class Judged(laws: Vector[Judged.Standing], unproved: Vector[Sound], refused: Vector[(String, String)]):
   def said: String =
     val s = laws.map(l => s"${l.law.read.name}: ${l.law.law.left} = ${l.law.law.right}   " +
@@ -55,7 +55,8 @@ object Judge:
     (BigDecimal(mantissa.replace(",", "")) * BigDecimal(10).pow(power), mantissa, t.drop(m.end)) }
 
   /** "2.50 × 10^(3) kg" as a quantity, with the significant figures printed */
-  def quantity(text: String): Option[(Quantity, Int)] = number(text.replace('\u2212', '-')).flatMap { (v, printed, rest) =>
+  def quantity(text: String): Option[(Quantity, Int)] =
+    number(text.replace('\u2212', '-')).flatMap { (v, printed, rest) =>
     val angle = Set("°", "º", "deg", "degrees")(rest.trim)
     val u = if angle then "" else rest.trim.stripPrefix("%").trim.stripSuffix(".")
     Units.parse(unit(u)).map { s =>
@@ -86,23 +87,33 @@ object Judge:
       there = numbers(l.at.quote)
       _ <- (numbers(e.toString) -- there).filterNot(n => there.exists(a => there.exists(b => b != 0 && a / b == n)))
         .headOption.map(n => s"the constant $n is not in its words").toLeft(())
+      _ <- Either.cond(raw"\bpi\b".r.findFirstIn(e.toString).isEmpty || l.at.quote.contains('π') ||
+        l.at.quote.contains("pi"), (),
+        "π is not in its words")
       t = Theory(dims.collect { case (s, Some(u)) => Variable(s.name, s.means, u.dim) },
         Vector(Law(l.name, l.out.name, e)))
       _ <- t.check
     yield Sound(l, t)
 
-  /** the same law under other letters: the same values on samples, the inputs of one dimension in some order */
+  /** the same law under other letters, or solved for another of its variables: P = F/A and F = P*A. Values that fit
+   * the one fit the other, its variables taken in some order that keeps the dimensions */
   def same(a: Sound, b: Sound): Boolean =
-    val (x, y) = (a.read.in.map(_.name), b.read.in.map(_.name))
-    a.theory.dims(a.law.left) == b.theory.dims(b.law.left) && x.size == y.size && x.size <= 6 &&
-      y.permutations.exists { order =>
-        x.zip(order).forall((p, q) => a.theory.dims(p) == b.theory.dims(q)) && (0 until 6).forall { k =>
-          def at(names: Vector[String]) = names.zipWithIndex.map((n, i) =>
-            n -> okay.calc.Rational(Vector(2, 3, 5, 7, 11, 13, 17, 19)((k * 3 + i * 5) % 8) + 20 * i)).toMap
-          (Expr.eval(a.law.right, at(x)), Expr.eval(b.law.right, at(order))) match
-            case (Right((p, _)), Right((q, _))) =>
-              (p.toBigDecimal - q.toBigDecimal).abs <= p.toBigDecimal.abs * BigDecimal("1e-9")
-            case _ => false } }
+    val (x, y) = (a.theory.variables, b.theory.variables)
+    def orders(left: Vector[okay.teach.equations.Variable], free: Vector[okay.teach.equations.Variable])
+        : Iterator[Map[String, String]] = left match
+      case v +: rest => free.iterator.filter(_.dim == v.dim).flatMap(w =>
+        orders(rest, free.filterNot(_ eq w)).map(_ + (v.name -> w.name)))
+      case _ => Iterator(Map.empty)
+    def fit(k: Int): Option[Map[String, okay.calc.Rational]] =
+      val at = b.read.in.zipWithIndex.map((s, i) =>
+        s.name -> okay.calc.Rational(samples((k * 3 + i * 5) % 8) + 20 * i)).toMap
+      Expr.eval(b.law.right, at).toOption.map((v, _) => at + (b.law.left -> v))
+    val fits = (0 until 6).toVector.map(fit)
+    x.size == y.size && x.size <= 7 && fits.forall(_.nonEmpty) && orders(x, y).exists(to => fits.flatten.forall { at =>
+      Expr.eval(a.law.right, a.read.in.map(s => s.name -> at(to(s.name))).toMap).exists { (v, _) =>
+        val (p, q) = (v.toBigDecimal, at(to(a.law.left)).toBigDecimal)
+        (p - q).abs <= p.abs * BigDecimal("1e-9") } })
+  private val samples = Vector(2, 3, 5, 7, 11, 13, 17, 19)
 
   /** an example against its law: every number it gives is in the passage, and the law gives the answer as printed */
   def works(x: FoundExample, l: Sound, sources: Vector[Source], number: Int): Either[String, Worked] =
@@ -130,7 +141,8 @@ object Judge:
     val groups = yes.foldLeft(Vector.empty[Vector[Sound]])((gs, s) => gs.indexWhere(g => same(g.head, s)) match
       case -1 => gs :+ Vector(s)
       case i => gs.updated(i, gs(i) :+ s))
-    val tried = examples.zipWithIndex.map((x, i) => x -> yes.find(_.read.name == x.law).toRight(s"no law '${x.law}' stands")
+    val tried = examples.zipWithIndex.map((x, i) =>
+      x -> yes.find(_.read.name == x.law).toRight(s"no law '${x.law}' stands")
       .flatMap(l => works(x, l, sources, i + 1)))
     val told = groups.map { g =>
       val names = g.map(_.read.name).toSet

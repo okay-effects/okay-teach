@@ -3,7 +3,8 @@ package okay.teach.sources
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.text.PDFTextStripper
 
-/** A PDF AS PASSAGES, one a page. Its formulas are letters at places: a power may come as a plain figure, so what is read
+/** A PDF AS PASSAGES, one a page. Its formulas are letters at places: a power may come as a plain figure, so what is
+ * read
  * from it is judged as anything else is */
 object Pdf:
   def passages(body: Array[Byte]): (String, Vector[Passage]) =

@@ -5,10 +5,12 @@ import org.jsoup.nodes.{Element, Node, TextNode}
 
 import scala.jdk.CollectionConverters.*
 
-/** A WEB PAGE AS PASSAGES: what is for reading, under its headings; menus, scripts, notes' marks and pictures are not */
+/** A WEB PAGE AS PASSAGES: what is for reading, under its headings; menus, scripts, notes' marks and pictures
+ * are not */
 object Page:
   private val noise = "script, style, noscript, template, nav, header, footer, aside, form, button, iframe, svg, " +
-    "[role=navigation], [role=banner], [role=contentinfo], [aria-hidden=true]:not(math), sup.reference, .mw-editsection, " +
+    "[role=navigation], [role=banner], [role=contentinfo], [aria-hidden=true]:not(math), sup.reference, " +
+      ".mw-editsection, " +
     ".navbox, .reflist, .references, .toc, #toc"
   private val block = Set("p", "div", "section", "article", "main", "li", "ul", "ol", "dl", "dt", "dd", "tr", "table",
     "blockquote", "pre", "figure", "figcaption", "br", "hr", "body", "h1", "h2", "h3", "h4", "h5", "h6")
@@ -49,7 +51,8 @@ object Page:
     def inside(e: Element): Unit =
       val apart = block(e.normalName)
       if apart then now.append('\n')
-      e.childNodes.asScala.foreach { c => if e.is(whole) || e.parents.asScala.exists(_.is(whole)) then flat(c) else walk(c) }
+      e.childNodes.asScala.foreach { c =>
+        if e.is(whole) || e.parents.asScala.exists(_.is(whole)) then flat(c) else walk(c) }
       if apart then now.append('\n') else if e.normalName == "td" || e.normalName == "th" then now.append(" | ")
     /** inside an example its headings ("Strategy", "Solution") are words of it */
     def flat(n: Node): Unit = n match

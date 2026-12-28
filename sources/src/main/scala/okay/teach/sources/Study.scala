@@ -5,15 +5,17 @@ import okay.scala3.*
 
 import java.nio.file.{Files, Path}
 
-/** `Study <links.txt> <dir>`: links to judged laws and examples; the report in `<dir>/report.txt`. The model: TEACHER_URL,
- * TEACHER_MODEL (by its plain name: its abilities would answer the examples themselves) */
+/** `Study <links.txt> <dir>`: links to judged laws and examples; the report in `<dir>/report.txt`. The model:
+ * TEACHER_URL, TEACHER_MODEL (by its plain name: its abilities would answer the examples themselves) */
 object Study:
   def study[R[_]](sources: Vector[Source], said: String => Unit)(using In[Llm, R]): Judged ! R =
     val places = for (s, i) <- sources.zipWithIndex; (p, k) <- s.passages.zipWithIndex if Finder.worth(p.text)
       yield (p, i, k)
     def over[A](what: String)(f: (Passage, Int, Int) => Vector[A] ! R): Vector[A] ! R =
       places.foldLeft(pure[Vector[A], R](Vector.empty)) { case (acc, (p, i, k)) => acc.flatMap(done =>
-        f(p, i, k).map { got => if got.nonEmpty then said(s"$what ${i + 1}.$k ${p.heading}: ${got.size}"); done ++ got }) }
+        f(p, i, k).map { got =>
+          if got.nonEmpty then said(s"$what ${i + 1}.$k ${p.heading}: ${got.size}")
+          done ++ got }) }
     for
       read <- over("laws")(Finder.laws(_, _, _))
       // a name is a law's own: the same name again gets its number

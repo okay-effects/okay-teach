@@ -5,8 +5,10 @@ import java.time.LocalDate
 class JudgeSuite extends munit.FunSuite:
   private def source(url: String, text: String) =
     Source(url, "t", LocalDate.of(2026, 12, 28), Vector(Passage("Energy", text)))
-  private val book = source("https://book.org/1", "The kinetic energy is KE = (1)/(2) mv^(2) .\nA 30.0-kg package moves at " +
-    "0.500 m/s. What is its kinetic energy?\nKE = 3.75 kg ⋅ m^(2) /s^(2) = 3.75 J.\nA car has 2.50 × 10^(3) kg.")
+  private val book = source("https://book.org/1",
+      "The kinetic energy is KE = (1)/(2) mv^(2) .\nA 30.0-kg package " +
+    "moves at 0.500 m/s. What is its kinetic energy?\nKE = 3.75 kg ⋅ m^(2) /s^(2) = 3.75 J.\n" +
+    "A car has 2.50 × 10^(3) kg.")
   private val blog = source("https://blog.net/a", "Energy of motion: E = 0.5 * M * V^2, and p = F/A.")
   private val out = Slot("energy", "the kinetic energy", "J")
   private val in = Vector(Slot("mass", "the mass", "kg"), Slot("speed", "the speed", "m/s"))
@@ -32,7 +34,9 @@ class JudgeSuite extends munit.FunSuite:
     assertEquals((wrong.laws.size, wrong.unproved.size), (0, 1))
     assert(wrong.refused.head._2.contains("the source says 3.75 J"), wrong.refused)
     // numbers the passage does not write
-    val made = Judge(Vector(book), Vector(law), Vector(example.copy(given_ = Vector("mass" -> "31 kg", "speed" -> "1 m/s"))))
+    val made = Judge(Vector(book), Vector(law),
+      Vector(example.copy(given_ = Vector("mass" -> "31 kg", "speed" ->
+        "1 m/s"))))
     assert(made.refused.head._2.contains("not in the passage"), made.refused)
 
   test("a law stands by two sites under other letters; two pages of one site are one witness"):
@@ -63,3 +67,17 @@ class JudgeSuite extends munit.FunSuite:
     assert(p.says("A 30.0-kg package moves at 0.500 m/s. A car has 2.50 × 10^(3) kg."))
     assert(!p.says("A 30.0-kg package moves at 0.500 m/s. A car has 3 kg."))
     assert(Finder.states("speed is distance divided by time") && !Finder.states("a body of 3 kg"))
+
+  test("a law solved for another of its variables is the same law; other laws are not"):
+    def l(out: Slot, in: Vector[Slot], f: String) = Judge.sound(FoundLaw("x", "", out, in, f,
+      At(0, 0, "P = F/A, 2")), Vector(source("https://a.b/", "P = F/A, 2 of it"))).fold(w => fail(w), identity)
+    val (p, f, a) = (Slot("p", "", "Pa"), Slot("f", "", "N"), Slot("a", "", "m^2"))
+    val pressure = l(p, Vector(f, a), "f / a")
+    assert(Judge.same(pressure, l(Slot("force", "", "N"),
+      Vector(Slot("s", "", "m^2"), Slot("q", "", "N/m^2")),
+        "s * q")))
+    assert(Judge.same(l(a, Vector(f, p), "f / p"), pressure))
+    assert(!Judge.same(pressure, l(p, Vector(f, a), "2 * f / a")))
+    val round = FoundLaw("round", "", a, Vector(Slot("pitch", "", "m")), "pi * pitch^2", At(0, 0, "A = π r^2"))
+    assert(Judge.sound(round, Vector(source("https://a.b/", "A = π r^2"))).isRight)
+    assert(Judge.sound(round.copy(at = At(0, 0, "A = r^2")), Vector(source("https://a.b/", "A = r^2"))).isLeft)

@@ -5,7 +5,8 @@ import java.net.http.{HttpClient, HttpRequest, HttpResponse}
 import java.nio.file.{Files, Path}
 import java.time.{Duration, LocalDate}
 
-/** `Fetch <links.txt> <dir>`: every link read into `<dir>/<n>.txt`, a line said of each. Exit 1 when none gave a text */
+/** `Fetch <links.txt> <dir>`: every link read into `<dir>/<n>.txt`, a line said of each. Exit 1 when none gave
+ * a text */
 object Fetch:
   private lazy val client = HttpClient.newBuilder.followRedirects(HttpClient.Redirect.NORMAL)
     .connectTimeout(Duration.ofSeconds(20)).build()

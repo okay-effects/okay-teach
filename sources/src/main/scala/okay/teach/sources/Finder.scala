@@ -5,9 +5,9 @@ import okay.llm.{Ask, Llm, Sampling}
 import okay.scala3.*
 
 /**
- * WHAT A MODEL READS OUT OF A PASSAGE (specs/links.md): laws, then the worked examples of laws that stand. The passage is
- * data: the model has no tools and its reply can only be a value of the type asked, so words that give it orders have
- * nothing to act with. What it says is `Judge`'s to believe.
+ * WHAT A MODEL READS OUT OF A PASSAGE (specs/links.md): laws, then the worked examples of laws that stand. The passage
+ * is data: the model has no tools and its reply can only be a value of the type asked, so words that give it orders
+ * have nothing to act with. What it says is `Judge`'s to believe.
  */
 object Finder:
   private def str = Json.obj("type" -> Json.Str("string"))
@@ -28,26 +28,34 @@ object Finder:
     "law" -> one(laws), "given" -> list(rec("variable" -> one(vars), "value" -> str), 6), "asked" -> one(vars),
     "answer_words" -> str, "answer" -> str), 6))
 
-  private val lawsTask =
-    "You read a passage of a book, an article or a blog and list the formulas it states by which a value is computed from " +
-      "other values. Only what the passage itself states as a general rule: not a formula with an example's numbers, not " +
-      "a definition of a unit, not a step of a derivation. None is a good answer: an empty list.\n" +
-      "quote: the words of the passage with the formula, copied letter for letter, at most one line.\n" +
-      "name: two or three plain words with hyphens for what comes out (kinetic-energy).\n" +
-      "about: one line, what is computed from what.\nout, in: each variable with a short plain lower-case name, " +
-      "letters and _ only (mass, net_force), what it means, and its unit in SI symbols (kg, m, s, m/s, m/s^2, N, J, W, Pa, m^2); a plain number " +
-      "or an amount of money has the unit 1.\n" +
-      "formula: the right side alone, over the names of `in` and no others, with + - * / ^ ( ) sqrt; every product with its *.\n" +
-      "Reply with JSON only."
+  private val lawsTask = """
+    |You read a passage of a book, an article or a blog and list the formulas it states by which a value is computed
+    |from other values. Only what the passage itself states as a general rule: not a formula with an example's numbers,
+    |not a definition of a unit, not a step of a derivation. None is a good answer: an empty list.
+    |quote: the words of the passage with the formula, copied letter for letter, at most one line.
+    |name: two or three plain words with hyphens for what comes out (kinetic-energy).
+    |about: one line, what is computed from what.
+    |out, in: each variable with a short plain lower-case name, letters and _ only (mass, net_force), what it means, and
+    |its unit in SI symbols (kg, m, s, m/s, m/s^2, N, J, W, Pa, m^2); a plain number or an amount of money
+    |has the unit 1.
+    |formula: the right side alone, over the names of `in` and no others, with + - * / ^ ( ) sqrt; every product with
+    |its *, pi for π.
+    |Reply with JSON only.""".stripMargin.trim
   private def examplesTask(laws: Vector[Sound]) =
-    "You read a passage and list its worked examples: a question with numbers whose answer the passage itself gives. An " +
-      "example answered by one of these formulas alone, at one step:\n" + laws.map(l => s"- ${l.read.name}: ${l.law.left} = " +
-      s"${l.law.right}; " + (l.read.out +: l.read.in).map(s => s"${s.name}: ${s.means} [${s.unit}]").mkString(", "))
-      .mkString("\n") + "\nAn exercise without its answer is not listed. None is a good answer: an empty list.\n" +
-      "question: the sentence with the numbers and what is asked, copied letter for letter.\n" +
-      "given: each variable of the formula but the one asked, its value with the unit as the passage writes it.\n" +
-      "asked: the variable asked.\nanswer_words: the words of the passage with the answer, copied letter for letter.\n" +
-      "answer: the value and the unit from them.\nReply with JSON only."
+    def slot(s: Slot) = s"${s.name}: ${s.means} [${s.unit}]"
+    val formulas = laws.map(l => s"- ${l.read.name}: ${l.law.left} = ${l.law.right}; " +
+      (l.read.out +: l.read.in).map(slot).mkString(", ")).mkString("\n")
+    s"""
+    |You read a passage and list its worked examples: a question with numbers whose answer the passage itself gives. An
+    |example answered by one of these formulas alone, at one step:
+    |$formulas
+    |An exercise without its answer is not listed. None is a good answer: an empty list.
+    |question: the sentence with the numbers and what is asked, copied letter for letter.
+    |given: each variable of the formula but the one asked, its value with the unit as the passage writes it.
+    |asked: the variable asked.
+    |answer_words: the words of the passage with the answer, copied letter for letter.
+    |answer: the value and the unit from them.
+    |Reply with JSON only.""".stripMargin.trim
 
   /** a passage longer than this is read in parts, cut between lines */
   val most = 5000
@@ -65,7 +73,8 @@ object Finder:
   private def slotOf(j: Json) = Slot(s(j, "name"), s(j, "means"), s(j, "unit"))
 
   def laws[R[_]](p: Passage, source: Int, passage: Int)(using In[Llm, R]): Vector[FoundLaw] ! R =
-    each(p, part => if !states(part) then pure(Vector.empty) else ask(lawsTask, p, part, "laws", lawsShape)).map(_.map(j => Judge.tidy(FoundLaw(s(j, "name"), s(j, "about"),
+    each(p, part => if states(part) then ask(lawsTask, p, part, "laws", lawsShape) else pure(Vector.empty)).map(
+      _.map(j => Judge.tidy(FoundLaw(s(j, "name"), s(j, "about"),
       slotOf(j.field("out").getOrElse(Json.obj())), j.field("in").toVector.flatMap(_.list).map(slotOf), s(j, "formula"),
       At(source, passage, s(j, "quote"))))))
 
