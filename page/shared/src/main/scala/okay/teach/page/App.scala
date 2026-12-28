@@ -2,7 +2,7 @@ package okay.teach.page
 
 import okay.business.model.{Button, Column, Field, Form, Part, Screen, Table, Ui}
 import okay.business.scala3.*
-import okay.calc.{Quantity, Units}
+import okay.calc.{Expr, Quantity, Units}
 import okay.teach.{DomainSpec, Formula, Formulas, Named}
 import okay.teach.equations.Said
 
@@ -59,6 +59,9 @@ final class App(laws: Formulas, w: Words):
       case None => main[R]
       case Some(x) => settle(laws.meaning(x.law, x.asked, _ => None), sure = true) }
 
+  /** a value, its units in the page's letters */
+  private def shown(v: Named, q: Quantity): String = w.units(App.shown(v, q))
+
   private def bar(l: Loading): Part =
     import Part.Shape
     val (width, height) = (720.0, 28.0)
@@ -88,16 +91,26 @@ final class App(laws: Formulas, w: Words):
         val x = Find(law, asked)
         val notes = Option.when(!sure)(Part.warning(w.doubt)).toVector ++
           taken.map(v => Part.info(w.taken(Formulas.label(law, v, w.lang))))
-        val computed = steps.map(s => s"${s.found} = ${s.by} = ${App.shown(asked, value)}")
-        // the law as it was read, where the answer took it solved for another variable
-        val solved = Option.when(asked.name != law.vars.head.name)(
-          Part.text(s"${law.vars.head.name} = ${law.right}")).toVector
-        val read = law.from.map(_.url).distinct.flatMap(u =>
-          law.from.filter(_.url == u).map(p => Part.text(s"«${p.words}»")) :+ Part.link(App.credit(u), u))
+        // the law in the page's words; solved for what is asked; with the values said
+        def label(name: String) = law.vars.find(_.name == name).fold(name)(Formulas.label(law, _, w.lang))
+        val said = meaning.toMap
+        def given_(name: String) = law.vars.find(_.name == name).flatMap(v =>
+          said.get(laws.key(law, v)).filter(_ != DomainSpec.notSaid)
+            .orElse(Option.when(taken.contains(v))(shown(v, Formulas.earth)))).getOrElse(label(name))
+        val solved = Option.when(asked.name != law.vars.head.name)(Expr.parse(law.right).toOption).flatten
+          .map(e => s"${label(law.vars.head.name)} = ${Written.expr(e, label)}").toVector
+        val computed = steps.flatMap(s => Vector(s"${label(s.found)} = ${Written.expr(s.by, label)}",
+          s"= ${Written.expr(s.by, given_)}")) :+ s"= ${shown(asked, value)}"
+        // each page's line over its link; the pages with none to show come last
+        val (clear, bare) = law.from.map(_.url).distinct
+          .map(u => (Written.clearest(law.from.filter(_.url == u)), Part.link(Written.source(u), u)))
+          .partition(_._1.nonEmpty)
+        val read = (clear ++ bare).flatMap((line, link) => line.map(Part.text).toVector :+ link)
         // an example's own words over its answer: it was pressed, not typed
-        val said = tried.map(q => Part.text(s"«$q»")).toVector
-        show(Screen[Boolean](s"${x.label}: ${App.shown(asked, value)}")((said ++ notes ++ Vector(understood(x, meaning),
-          Part.section(w.how)((solved ++ computed.map(Part.text))*)) ++
+        val question = tried.map(q => Part.text(s"«$q»")).toVector
+        show(Screen[Boolean](s"${x.label}: ${shown(asked, value)}")(
+          (question ++ notes ++ Vector(understood(x, meaning),
+          Part.section(w.how)((solved ++ computed).map(Part.text)*)) ++
           Option.when(read.nonEmpty)(Part.section(w.readAt)(read*)))*)(
           (tried.map(_ => Button(w.moreExamples)(true)).toList ++
             List(Button(w.again)(false), Button(w.wrong)(false)))*)).flatMap(more => if more then examples else main[R])
@@ -111,7 +124,8 @@ final class App(laws: Formulas, w: Words):
       tried: Option[String])(
       using In[Ui, R], In[QuestionReader, R], In[Examples, R]): Unit ! R =
     // each field checked alone: what was written well stays when another is refused
-    val f = Form.list(vars.toList.map(v => Field.text(s"${Formulas.label(x.law, v, w.lang)}, ${App.pretty(v.unit)}")
+    val f = Form.list(vars.toList.map(v =>
+      Field.text(s"${Formulas.label(x.law, v, w.lang)}, ${w.units(App.pretty(v.unit))}")
       .check(w.badValue)(App.value(v, _).nonEmpty)))
     show(Screen[Option[List[String]]](w.needed)((Option.when(!sure)(Part.warning(w.doubt)).toVector ++
       Vector(understood(x, meaning), Part.text(w.neededLead), f))*)(
@@ -124,11 +138,6 @@ final class App(laws: Formulas, w: Words):
 object App:
   /** a question typed on several lines, as the one line the model was taught on */
   def line(typed: String): String = typed.trim.replaceAll("\\s+", " ")
-
-  /** a source's address, with its licence where the quotes stand under one that asks to be named */
-  def credit(url: String): String =
-    val open = Vector("wikipedia.org", "wikibooks.org", "wikiversity.org")
-    if open.exists(h => url.contains(h + "/")) then s"$url (CC BY-SA 4.0)" else url
 
   /** what a person typed for a variable, in words `Said` reads; a bare number is in the variable's own unit */
   def value(v: Named, typed: String): Option[String] =

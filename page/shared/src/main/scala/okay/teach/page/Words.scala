@@ -26,6 +26,12 @@ final class Words(val lang: String):
   val find = t("To find", "Szukane", "Найти", "Знайти")
   val from = t("From", "Z danych", "По данным", "За даними")
   val compute = t("Compute", "Policz", "Посчитать", "Обчислити")
+  /** units in the letters of the page's language: `30 kg` is `30 кг` */
+  def units(text: String): String =
+    val cyrillic = Map("kg" -> "кг", "m" -> "м", "s" -> "с", "J" -> "Дж", "kJ" -> "кДж", "N" -> "Н", "W" -> "Вт",
+      "Pa" -> "Па", "kPa" -> "кПа", "km" -> "км", "h" -> t("h", "h", "ч", "год"), "min" -> t("min", "min", "мин", "хв"))
+    if lang != "ru" && lang != "uk" then text
+    else "[A-Za-z]+".r.replaceAllIn(text, m => cyrillic.getOrElse(m.matched, m.matched))
   val examples = t("Example questions", "Przykładowe pytania", "Примеры вопросов", "Приклади питань")
   val solve = t("Solve", "Rozwiąż", "Решить", "Розв’язати")
   val moreExamples = t("More examples", "Więcej przykładów", "К примерам", "До прикладів")

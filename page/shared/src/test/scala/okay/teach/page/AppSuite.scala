@@ -18,8 +18,10 @@ class AppSuite extends munit.FunSuite:
   test("a question answered, how it was understood and where the law was read beside it"):
     val p = play("ru", _ => meant("find" -> "average-speed/speed", "distance" -> "36 км", "time" -> "2 ч"))(
       Act.press("Спросить", "Ваш вопрос" -> "Проехал 36 км за 2 ч, скорость?"))
-    assertEquals(p.at.map(_.title), Some("скорость: 5 m/s (18 km/h)"), p.toString)
-    assert(p.at.get.parts.toString.contains("https://a.b/c"))
+    assertEquals(p.at.map(_.title), Some("скорость: 5 м/с (18 км/ч)"), p.toString)
+    val parts = p.at.get.parts.toString
+    assert(parts.contains("https://a.b/c"))
+    assert(parts.contains("скорость = distance / time") && parts.contains("= 36 км / 2 ч"), parts)
 
   test("what was not said is asked for: a bare number is in the unit shown, a wrong unit is refused"):
     val read = (_: String) => meant("find" -> "average-speed/time", "speed" -> "10 m/s", "distance" -> "not said")

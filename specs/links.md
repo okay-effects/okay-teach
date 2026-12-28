@@ -91,7 +91,10 @@ taught in, its adapter named by its content, the bar). A new subject is new data
 - A question is read by the taught 0.6B in the page; nothing written leaves it. HOW IT WAS UNDERSTOOD stands beside
   every answer; under the bar it says it is unsure.
 - What was not said is asked for, with its unit; Earth's gravity is taken when unsaid, and told.
-- The answer stands with its steps, the law and where it was read.
+- The answer stands with its steps, the law and where it was read. Formulas are shown as people write them (`Written`):
+  the law in the words of the page's language, solved for what was asked, then with the values said; of each page its
+  one clearest line, in usual notation (½, v², Eₖ), under it the page by its title. A line that does not come out plain
+  is not shown, its link stays; the very words a law was judged by stay in `laws.json`.
 - EXAMPLES: a button at the foot of the first screen loads `examples.json` (questions by language) and lists them, each
   with its "Solve"; its words stand over its answer, with a way back to the list. They are written for the page, are in
   no sealed set, and are read by the taught model before they are published: one that is misread is not shown.
