@@ -16,8 +16,10 @@ The queue, in order. `[~]` in progress, `[x]` done (with its outcome), `[ ]` nex
   judges them, a 0.6B reader is taught, a page is made. First domain: `examples/formulas.links`.
 - **Done**: `sources/` (2026-12-28): a page or a PDF into passages, formulas whole; the 8 links of the first domain read
   (`sbt "sources/runMain okay.teach.sources.Fetch examples/formulas.links books/formulas"`).
-- **Next**: (1) find: a passage to laws and examples under a grammar, every one with its quote; (2) judge: §2 of the spec,
-  with `equations`' `Theory`; its report on the 8 links; (3) the reader's domain from the theory, taught and measured on
+  Find and judge (`Finder`, `Judge`, `Study <links.txt> <dir>`): tried on single links: kinetic energy stands with two
+  examples of the book that come out as printed (86 s); of pressure P = F/A is found, unproved from one site (17 s).
+- **Next**: (1) `Study` on all 8 links, its report read by hand against the pages; (2) sources that disagree shown side by
+  side (§2.5), the split of examples; (3) the reader's domain from the theory, taught and measured on
   sealed examples; (4) the page on okay-ui; (5) the command `okay-teach app`.
 - **Resume**: the model is asked by its plain name (no abilities) on :8090, when no other session measures there.
 
