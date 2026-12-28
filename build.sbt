@@ -69,7 +69,10 @@ lazy val page = crossProject(JVMPlatform, JSPlatform).crossType(CrossType.Full).
 
 /** `sbt -Dpage.data=<dir> web`: the page in page/js/target/web — the program and what the directory holds (laws.json,
  * and reader.json with its adapter when a reader is taught) */
-val web = taskKey[File]("the page, with the data of -Dpage.data")
+val web = taskKey[File]("the page, with the data of -Dpage.data, or the first domain's")
+/** `sbt publishSite`: the page of the first domain, built from a clean tree, pushed to gh-pages. The reader's adapter
+ * is not committed: `reader.json` names it by its content, and only that file is published */
+val publishSite = taskKey[Unit]("build the page and push it to gh-pages")
 
 lazy val root = (project in file("."))
   .aggregate(equations.jvm, equations.js, core.jvm, core.js, mlx, domains, sources, page.jvm, page.js)
@@ -79,12 +82,47 @@ lazy val root = (project in file("."))
     val out = (pageJS / target).value / "web"
     IO.delete(out)
     IO.copyDirectory((ThisBuild / baseDirectory).value / "page" / "web", out)
-    sys.props.get("page.data").foreach(d => IO.copyDirectory(file(d), out))
+    IO.copyDirectory(sys.props.get("page.data").fold((ThisBuild / baseDirectory).value / "page" / "data" / "formulas")(
+      file), out)
     // the script named by its content: a page reloaded after a publish never runs an old one
     val hash = Hash.toHex(Hash(from)).take(12)
     IO.copyFile(from, out / s"main-$hash.js")
     IO.write(out / "index.html", IO.read(out / "index.html").replace("main.js", s"main-$hash.js"))
     out
+  },
+  publishSite := {
+    import scala.sys.process._
+    val base = (ThisBuild / baseDirectory).value
+    def out(args: String*): String = Process("git" +: args, base).!!.trim
+    if (out("status", "--porcelain").nonEmpty) sys.error("publishSite: commit first, the page is built from that")
+    if (sys.props.contains("page.data")) sys.error("publishSite: publishes page/data/formulas, not -Dpage.data")
+    val page = web.value
+    val named = "reader-([0-9a-f]{12})\\.safetensors".r.findAllMatchIn(IO.read(page / "reader.json")).map(m =>
+      (m.matched, m.group(1))).toSet
+    val adapters = IO.listFiles(page).filter(_.getName.endsWith(".safetensors")).toSeq
+    if (adapters.map(_.getName).toSet != named.map(_._1)) sys.error("publishSite: not the adapter reader.json names")
+    adapters.foreach { a =>
+      val hash = java.security.MessageDigest.getInstance("SHA-256").digest(IO.readBytes(a)).take(6)
+        .map(b => f"${b & 0xff}%02x").mkString
+      if (!a.getName.contains(hash)) sys.error(s"publishSite: ${a.getName} holds something else ($hash)")
+    }
+    val repo = target.value / "gh-pages"
+    def git(args: String*): Unit = if (Process("git" +: args, repo).! != 0) sys.error(s"git ${args.mkString(" ")}")
+    val origin = out("remote", "get-url", "origin")
+    IO.delete(repo)
+    if (Process(Seq("git", "clone", "-q", "--depth", "1", "--branch", "gh-pages", origin, repo.getPath)).! != 0) {
+      IO.createDirectory(repo)
+      git("init", "-q"); git("checkout", "-q", "--orphan", "gh-pages"); git("remote", "add", "origin", origin)
+    }
+    IO.listFiles(repo).filterNot(f => f.getName == ".git" || f.getName == "maven").foreach(IO.delete)
+    IO.copyDirectory(page, repo)
+    IO.touch(repo / ".nojekyll")
+    git("add", "-A")
+    if (Process(Seq("git", "diff", "--cached", "--quiet"), repo).! != 0) {
+      git("commit", "-q", "-m", s"the page at ${out("rev-parse", "--short", "HEAD")}")
+      git("push", "-q", "origin", "gh-pages")
+    }
+    streams.value.log.info("published: https://okay-effects.github.io/okay-teach/")
   },
     publish / skip := true)
 

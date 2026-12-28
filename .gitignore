@@ -6,3 +6,4 @@ target/
 .vscode/
 runs/
 books/
+page/data/**/*.safetensors
