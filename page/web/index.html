@@ -9,6 +9,8 @@
     body { margin: 0; }
     /* a unit is what its letters say: m is no M */
     body main .okay-label { text-transform: none; }
+    /* an address is one long word: on a phone it breaks */
+    body main a { overflow-wrap: anywhere; }
     header.top { display: flex; align-items: baseline; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #e3e7ee; }
     header.top .name { font-weight: 600; }
     header.top .langs { margin-left: auto; }

@@ -34,6 +34,8 @@ The queue, in order. `[~]` in progress, `[x]` done (with its outcome), `[ ]` nex
   reader are not to be published. `examples/formulas.links` is now Wikibooks and Wikipedia; `books/formulas-open` is its
   study; then Names, Lesson, train, the sealed set (its lines follow the laws' names: check them), Pack into
   `page/data/formulas`, `sbt publishSite` (the user said yes to publishing the page).
+  DONE on the open domain (11 laws, 726 questions): 51 of 64 sealed, 36 of 40 fresh, bar 1.009 (fresh: 21 answered, none
+  wrong; spec §5). Packed into `page/data/formulas`, published by `sbt publishSite`.
 - **Next**: (1) done: the rest of the questions: `Lesson books/formulas-study/laws.json 6 runs/formulas` (replies are kept, it
   goes on); (2) `okay-teach train runs/formulas/spec.json runs/formulas/cases.jsonl runs/formulas/adapter`, `read` on the
   sealed set, untaught and taught; (3) done: `Names <laws.json>`, the

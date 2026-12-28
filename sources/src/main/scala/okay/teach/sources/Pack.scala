@@ -6,15 +6,17 @@ import java.security.MessageDigest
 import okay.effects.json.Json
 
 /**
- * WHAT THE PAGE READS BESIDE IT (specs/links.md §6): `Pack <laws.json> <run dir> <out dir>` — the laws; and, when
- * the run has a taught reader, its adapter named by its content and `reader.json`, the domain it was taught in.
+ * WHAT THE PAGE READS BESIDE IT (specs/links.md §6): `Pack <laws.json> <run dir> <out dir> [bar]` — the laws; and, when
+ * the run has a taught reader, its adapter named by its content and `reader.json`, the domain it was taught in
+ * and the bar (`okay-teach calibrate`: chosen on one sealed set, judged on another).
  */
 object Pack:
-  def main(args: Array[String]): Unit = args match
-    case Array(laws, run, out) => write(Path.of(laws), Path.of(run), Path.of(out))
-    case _ => println("Pack <laws.json> <run dir> <out dir>"); sys.exit(2)
+  def main(args: Array[String]): Unit = args.toList match
+    case laws :: run :: out :: bar if bar.size < 2 =>
+      write(Path.of(laws), Path.of(run), Path.of(out), bar.headOption.map(_.toDouble))
+    case _ => println("Pack <laws.json> <run dir> <out dir> [bar]"); sys.exit(2)
 
-  def write(laws: Path, run: Path, out: Path): Unit =
+  def write(laws: Path, run: Path, out: Path, bar: Option[Double]): Unit =
     Files.createDirectories(out)
     Files.write(out.resolve("laws.json"), Files.readAllBytes(laws))
     val adapter = run.resolve("adapter").resolve("reader.adapter.safetensors")
@@ -24,7 +26,7 @@ object Pack:
       val name = s"reader-$hash.safetensors"
       Files.write(out.resolve(name), bytes)
       val spec = Json.fromText(Files.readString(run.resolve("spec.json")))
-      Files.writeString(out.resolve("reader.json"), Json.obj("adapter" -> Json.Str(name),
-        "spec" -> spec).render)
+      Files.writeString(out.resolve("reader.json"), Json.obj((Vector("adapter" -> Json.Str(name), "spec" -> spec) ++
+        bar.map(b => "bar" -> Json.Str(b.toString)))*).render)
       println(name)
     else println("no reader taught: the page has the list alone")

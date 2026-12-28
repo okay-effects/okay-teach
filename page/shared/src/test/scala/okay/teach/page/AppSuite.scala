@@ -38,11 +38,8 @@ class AppSuite extends munit.FunSuite:
     val other = play("en", _ => meant("find" -> "none"))(Act.press("Ask", "Your question" -> "hello"))
     assert(other.at.get.parts.toString.contains("None of the formulas"))
 
-  test("two ways of reading: agreed is sure; differing, the law is shown and to be checked"):
-    val (law, none) = (Vector("find" -> "average-speed/speed"), Vector("find" -> "none"))
-    assertEquals(Understood.of(law, law), Understood(law, true))
-    assertEquals(Understood.of(none, law), Understood(law, false))
-    assertEquals(Understood.of(law, none), Understood(law, false))
+  test("an unsure reading is shown, and to be checked"):
+    val law = Vector("find" -> "average-speed/speed")
     val p = play("en", _ => Right(Understood(law ++ Vector("distance" -> "36 km", "time" -> "2 h"), sure = false)))(
       Act.press("Ask", "Your question" -> "?"))
     assert(p.at.get.parts.toString.contains("not sure"))

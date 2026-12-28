@@ -76,19 +76,20 @@ rule and 31 / 42 with it; taught 44 / 45 and 44 / 51. The rule cuts no meant ans
 A question of NO law is labelled by two: code finds the laws that could take its numbers, the big model reads it again
 among them, and it is kept only when it chooses none. The writer's word alone taught the reader to refuse what the laws
 answer. Mended so, 48 / 52 of 64.
-READ BOTH WAYS (`Reader.both`): the plain reading says "none" too easily, the calibrated too seldom, the law itself they
-mistake seldom (2 of 64). Where they agree the reading is trusted (40 of 64, 1 wrong); where they differ the law is
-shown and the page asks to check it (24, one of the two right in 22). These counts and the choice of this way were made
-on the same 64: a fresh set must confirm them. The laws come as data (`laws.json`, left by `Study`).
+THE BAR. The numbers above are of the first domain (OpenStax, thrown away). On the open one: right 51 of the 64 sealed
+questions under its names (untaught 30) and 36 of 40 written fresh (untaught 21), plain; calibrated 49 and 34. Trust
+where plain and calibrated agree had looked good on the first domain (40 agreed, 1 wrong) and did not hold: here 60
+agreed and 11 of them were wrong. The margin does: the bar chosen on the 64 (1.009) lets 21 of the 40 fresh through, none
+wrong. Under it the reading is shown with "check it". The laws come as data (`laws.json`, left by `Study`).
 
 ## 6. The page
 
 One program for any laws (`page`: `App` on okay-ui, played in tests as a person would), and the subject is data beside
 it: `laws.json` (the laws, each with the address and the words it was read at) and `reader.json` (the domain the reader was
-taught in, its adapter named by its content). A new subject is new data, not a new program.
+taught in, its adapter named by its content, the bar). A new subject is new data, not a new program.
 
 - A question is read by the taught 0.6B in the page; nothing written leaves it. HOW IT WAS UNDERSTOOD stands beside
-  every answer; where the two readings differ it says it is unsure.
+  every answer; under the bar it says it is unsure.
 - What was not said is asked for, with its unit; Earth's gravity is taken when unsaid, and told.
 - The answer stands with its steps, the law and where it was read.
 - With no model (no GPU, no reader taught yet) the same is chosen from the list of all that can be computed.

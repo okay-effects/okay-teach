@@ -1,7 +1,7 @@
 package okay.teach.page
 
 import okay.scala3.*
-import okay.teach.{DomainSpec, Formulas}
+import okay.teach.DomainSpec
 
 /** how far the model's loading is: the file, the bytes so far of all, from the device's cache or the network */
 final case class Loading(file: String, done: Double, total: Double, fromDevice: Boolean):
@@ -10,15 +10,8 @@ object Loading:
   /** the step after the files: the model placed on the device's GPU */
   val prepare = "prepare"
 
-/** a question read: its meaning, and whether it is sure (read two ways, and they agree) */
+/** a question read: its meaning, and whether it is sure (its least sure choice over the bar) */
 final case class Understood(meaning: DomainSpec.Meaning, sure: Boolean)
-object Understood:
-  /** agreed: that; else the one that names a law, the calibrated first: "none" would hide what the other found, and a
-   * person told to check sees at once that it is not what they asked */
-  def of(plain: DomainSpec.Meaning, calibrated: DomainSpec.Meaning): Understood =
-    def names(m: DomainSpec.Meaning) = !m.contains("find" -> Formulas.none)
-    if plain == calibrated then Understood(plain, sure = true)
-    else Understood(if names(calibrated) then calibrated else plain, sure = false)
 
 /** THE TAUGHT READER, as the page asks it: a question into its meaning, or why it could not run here; and while it
  * loads, how far it is (`None` once it is ready or has failed) */

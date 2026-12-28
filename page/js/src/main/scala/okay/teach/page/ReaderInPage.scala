@@ -14,9 +14,9 @@ import scala.scalajs.js
 import scala.scalajs.js.typedarray.TypedArrayBuffer
 import org.scalajs.dom
 
-/** what was taught, as `reader.json` beside the page says: the domain the reader was taught in and its adapter's
- * file */
-final case class Taught(spec: DomainSpec, adapter: String)
+/** what was taught, as `reader.json` beside the page says: the domain the reader was taught in, its adapter's
+ * file, and the bar under which a reading is told as unsure */
+final case class Taught(spec: DomainSpec, adapter: String, bar: Double)
 
 /**
  * `QuestionReader` IN THE PAGE (specs/links.md §6), as okay-tax's: the released Qwen3-0.6B in parts as okay-desk's site
@@ -149,10 +149,10 @@ final class ReaderInPage(taught: Option[Taught], lang: String):
           Async.fromFuture[Option[Loading], Rest](watch.next()).flatMap(k)
         case QuestionReader.Read(question) =>
           val read = on.flatMap(q => Read.future(
-              Reader.both[DomainSpec.Data, DomainSpec.Meaning, Async + Read](
+              Reader.read[DomainSpec.Data, DomainSpec.Meaning, Async + Read](
                 taught.get.spec.domain, Map.empty, question),
               q.handler))
-            .map(r => (for p <- r.plain.meaning; c <- r.calibrated.meaning yield Understood.of(p, c))
+            .map(r => r.meaning.map(Understood(_, r.margin >= taught.get.bar))
               .toRight("the question was not read"))
             .recover { case e => Left(Option(e.getMessage).getOrElse(e.toString).take(200)) }
           Async.fromFuture[Either[String, Understood], Rest](read).flatMap(k)))

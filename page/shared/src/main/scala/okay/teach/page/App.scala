@@ -70,7 +70,7 @@ final class App(laws: Formulas, w: Words):
         val solved = Option.when(asked.name != law.vars.head.name)(
           Part.text(s"${law.vars.head.name} = ${law.right}")).toVector
         val read = law.from.map(_.url).distinct.flatMap(u =>
-          law.from.filter(_.url == u).map(p => Part.text(s"«${p.words}»")) :+ Part.link(u, u))
+          law.from.filter(_.url == u).map(p => Part.text(s"«${p.words}»")) :+ Part.link(App.credit(u), u))
         show(Screen[Boolean](s"${x.label}: ${App.shown(asked, value)}")((notes ++ Vector(understood(x, meaning),
           Part.section(w.how)((solved ++ computed.map(Part.text))*)) ++
           Option.when(read.nonEmpty)(Part.section(w.readAt)(read*)))*)(
@@ -95,6 +95,11 @@ final class App(laws: Formulas, w: Words):
         settle(meaning.map((k, v) => k -> now.getOrElse(k, v)), sure = true) }
 
 object App:
+  /** a source's address, with its licence where the quotes stand under one that asks to be named */
+  def credit(url: String): String =
+    val open = Vector("wikipedia.org", "wikibooks.org", "wikiversity.org")
+    if open.exists(h => url.contains(h + "/")) then s"$url (CC BY-SA 4.0)" else url
+
   /** what a person typed for a variable, in words `Said` reads; a bare number is in the variable's own unit */
   def value(v: Named, typed: String): Option[String] =
     def fits(t: String) = Units.parse(v.unit).flatMap(u => Said.in(t) match
