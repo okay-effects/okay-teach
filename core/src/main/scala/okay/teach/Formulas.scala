@@ -10,9 +10,9 @@ final case class Named(name: String, means: String, unit: String)
 final case class Formula(name: String, about: String, vars: Vector[Named], right: String)
 
 /**
- * LAWS AS A READER'S DOMAIN (specs/links.md §5). A question about them has one meaning to choose, WHAT IS ASKED OF WHICH
- * LAW; the values follow: code finds the quantities the text says, and only those of a variable's dimension are its
- * options. So a small model reads, and never writes a number. What the text does not say is `not said`: the page asks.
+ * LAWS AS A READER'S DOMAIN (specs/links.md §5). A question about them has one meaning to choose, WHAT IS ASKED OF
+ * WHICH LAW; the values follow: code finds the quantities the text says, and only those of a variable's dimension are
+ * its options. So a small model reads, and never writes a number. What the text does not say is `not said`: the page asks.
  */
 final class Formulas(val laws: Vector[Formula]):
   import Formulas.*
@@ -24,11 +24,13 @@ final class Formulas(val laws: Vector[Formula]):
     for f <- laws; t <- theories(f.name).toOption.toVector; v <- f.vars if t.laws.head.occurrences(v.name) == 1
       yield (f, v)
 
-  /** two laws may call things of two dimensions by one name: then the hole has the law's name too */
-  private def key(f: Formula, v: Named): String =
+  /** the line a variable's value stands in: its label; two laws may call things of two dimensions by one: then the
+   * law's name too */
+  def key(f: Formula, v: Named): String =
     def dim(u: String) = Units.parse(u).map(_.dim)
-    val clash = laws.exists(_.vars.exists(w => w.name == v.name && dim(w.unit) != dim(v.unit)))
-    if clash then s"${f.name}.${v.name}" else v.name
+    val said = label(f, v)
+    val clash = laws.exists(g => g.vars.exists(w => label(g, w) == said && dim(w.unit) != dim(v.unit)))
+    if clash then s"${words(f.name)}, $said" else said
 
   def spec(name: String): DomainSpec =
     val shown = finds.map((f, v) => id(f, v) -> say(f, v)).toMap + (none -> "none of these")
@@ -36,9 +38,9 @@ final class Formulas(val laws: Vector[Formula]):
     val holes = keys.map { (k, unit) =>
       val askedWith = finds.filter((f, v) => f.vars.exists(w => key(f, w) == k && w.name != v.name)).map(id)
       HoleSpec(k, HoleKind.Quantity(unit), Map("find" -> askedWith), notSaid = true) }
-    DomainSpec(name, "You read a question into lines, one at a time, each line one of the options: what is asked and from " +
-      "what, then the values the question says.", HoleSpec("find", HoleKind.Enum(finds.map(id) :+ none, shown)) +: holes,
-      end = true)
+    DomainSpec(name, "You read a question into lines, one at a time, each line one of the options: what is asked and " +
+      "from what, then the values the question says.",
+      HoleSpec("find", HoleKind.Enum(finds.map(id) :+ none, shown)) +: holes, end = true)
 
   /** what a reading comes to: computed by the law, with its steps; or what is still to be asked */
   def answer(meaning: DomainSpec.Meaning): Result =
@@ -47,22 +49,34 @@ final class Formulas(val laws: Vector[Formula]):
       val (missing, given_) = f.vars.filter(_.name != asked.name).partitionMap(v =>
         chosen.get(key(f, v)).filter(_ != DomainSpec.notSaid).flatMap(t => Said.in(t).headOption)
           .map(q => v.name -> q.quantity).toRight(v))
-      if missing.nonEmpty then Result.Missing(f, asked, missing)
-      else theories(f.name).flatMap(_.solve(given_.toMap, asked.name))
-        .fold(Result.Cannot(f, _), (q, steps) => Result.Found(f, asked, q, steps)) }
+      // nobody says how strong gravity is: it is Earth's, and the answer says it was taken
+      val (taken, open) = missing.partition(gravity)
+      if open.nonEmpty then Result.Missing(f, asked, open)
+      else theories(f.name).flatMap(_.solve(given_.toMap ++ taken.map(_.name -> earth), asked.name))
+        .fold(Result.Cannot(f, _), (q, steps) => Result.Found(f, asked, q, steps, taken)) }
 
 object Formulas:
   val none = "none"
   enum Result:
-    case Found(law: Formula, asked: Named, value: Quantity, steps: Vector[Step])
+    case Found(law: Formula, asked: Named, value: Quantity, steps: Vector[Step], taken: Vector[Named] = Vector.empty)
     case Missing(law: Formula, asked: Named, vars: Vector[Named])
     case Cannot(law: Formula, why: String)
     case NoLaw
 
-  private def id(f: Formula, v: Named): String = s"${f.name}/${v.name}"
+  val earth: Quantity = Quantity.parse("9.81 m/s^2").get
+  def gravity(v: Named): Boolean =
+    Units.parse(v.unit).exists(_.dim == earth.dim) && s"${v.name} ${v.means}".toLowerCase.contains("gravit")
+
+  def id(f: Formula, v: Named): String = s"${f.name}/${v.name}"
   private def words(name: String) = name.replace('_', ' ').replace('-', ' ')
-  private def say(f: Formula, v: Named): String =
-    s"${words(v.name)} from ${f.vars.filter(_.name != v.name).map(w => words(w.name)).mkString(", ")}"
+  /** what a variable is called to a reader: its name when it is made of words, else what it means (`pe_g`, `v_0`) */
+  def label(f: Formula, v: Named): String =
+    def of(w: Named) =
+      if w.name.split("[_-]").forall(_.count(_.isLetter) > 2) then words(w.name)
+      else w.means.replaceAll("\\s*[(,;:].*$", "").trim
+    if f.vars.map(of).distinct.size == f.vars.size && of(v).nonEmpty then of(v) else words(v.name)
+  def say(f: Formula, v: Named): String =
+    s"${label(f, v)} from ${f.vars.filter(_.name != v.name).map(label(f, _)).mkString(", ")}"
 
   def theory(f: Formula): Either[String, Theory] =
     Theory.parse((f.vars.map(v => s"variable ${v.name}: ${v.means.replaceAll("[\\[\\]\\n]", " ")} [${v.unit}]") :+

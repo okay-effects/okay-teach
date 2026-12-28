@@ -19,7 +19,7 @@ class FormulasSuite extends munit.FunSuite:
     assertEquals(Laws.reach(space)(Map.empty, text, meant), None)
     assertEquals(DomainSpec.options(spec.holes.find(_.key == "mass").get, Map.empty, text), Vector("not said", "30 кг"))
     laws.answer(meant) match
-      case Formulas.Result.Found(f, v, q, steps) =>
+      case Formulas.Result.Found(f, v, q, steps, _) =>
         assertEquals((f.name, v.name, q.value.show()), ("kinetic-energy", "energy", "3.75"))
         assertEquals(steps.size, 1)
       case other => fail(other.toString)
@@ -27,7 +27,7 @@ class FormulasSuite extends munit.FunSuite:
   test("a law solved for another variable; what is not said is asked for; no law is an answer too"):
     def answer(find: String, more: (String, String)*) = laws.answer(("find" -> find) +: more.toVector)
     answer("average-speed/time", "speed" -> "80 км/ч", "distance" -> "160 km") match
-      case Formulas.Result.Found(_, _, q, _) => assertEquals(q.value.show(), "7200")
+      case Formulas.Result.Found(_, _, q, _, _) => assertEquals(q.value.show(), "7200")
       case other => fail(other.toString)
     answer("pressure/pressure", "force" -> "200 N", "area" -> "not said") match
       case Formulas.Result.Missing(_, _, vs) => assertEquals(vs.map(_.name), Vector("area"))
@@ -39,3 +39,18 @@ class FormulasSuite extends munit.FunSuite:
     assertEquals(DomainSpec.line(spec, "find", "average-speed/time"), "find: time from speed, distance")
     assertEquals(laws.finds.size, 9)
     assertEquals(Formulas.fromJson(Formulas.toJson(laws.laws)), laws.laws)
+
+  test("letters are said by what they mean; two laws may differ in the end only by their givens"):
+    val fall = Formulas(Vector(Formula("fall", "", Vector(Named("v", "final speed (at the ground)", "m/s"),
+      Named("v_0", "initial speed", "m/s"), Named("h", "height", "m"), Named("g", "gravity", "m/s^2")),
+      "sqrt(v_0^2 + 2 * g * h)")))
+    val spec = fall.spec("fall")
+    assertEquals(DomainSpec.line(spec, "find", "fall/v"), "find: final speed from initial speed, height, gravity")
+    assertEquals(spec.holes.map(_.key), Vector("find", "final speed", "initial speed", "height", "gravity"))
+    val m = Vector("find" -> "fall/v", "initial speed" -> "0 m/s", "height" -> "20 m", "gravity" -> "9.8 m/s^2")
+    assert(fall.answer(m).toString.contains("Found"), fall.answer(m).toString)
+    fall.answer(m.dropRight(1) :+ ("gravity" -> "not said")) match
+      case Formulas.Result.Found(_, _, q, _, taken) =>
+        assertEquals((q.value.toBigDecimal.toDouble * 100).round, 1981L)
+        assertEquals(taken.map(_.name), Vector("g"))
+      case other => fail(other.toString)
