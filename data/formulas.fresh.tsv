@@ -1,0 +1,41 @@
+# written fresh on 2026-12-28, after the way of reading was chosen (specs/links.md §5): never shown, nothing tuned on it
+find: acceleration from final velocity, initial velocity, time; time: 4 s; final velocity: 25 m/s; initial velocity: 5 m/s	en	A scooter went from 5 m/s to 25 m/s in 4 s. How hard did it accelerate?
+find: acceleration from final velocity, initial velocity, time; time: 8 с; final velocity: 100 км/ч; initial velocity: not said	ru	До 100 км/ч разгоняется за 8 с, какое это ускорение?
+find: final velocity from acceleration, initial velocity, time; time: 6 s; acceleration: 2 m/s^2; initial velocity: 3 m/s	pl	Sanki jadą 3 m/s i przyspieszają 2 m/s^2 przez 6 s. Jaką prędkość będą miały na końcu?
+find: time from acceleration, final velocity, initial velocity; acceleration: 4 м/с²; final velocity: 30 м/с; initial velocity: 10 м/с	uk	За який час авто розженеться з 10 м/с до 30 м/с, якщо прискорення 4 м/с²?
+find: displacement from initial velocity, acceleration, time; time: 10 s; acceleration: 1.5 m/s^2; initial velocity: 2 m/s	en	Starting at 2 m/s and speeding up by 1.5 m/s^2 for 10 s, how far do I get?
+find: displacement from initial velocity, acceleration, time; time: 12 с; acceleration: 0,5 м/с²; initial velocity: 4 м/с	ru	Лыжник ехал 4 м/с и ускорялся на 0,5 м/с² в течение 12 с, сколько он проехал?
+find: displacement from initial velocity, final velocity, time; time: 5 s; final velocity: 8 m/s; initial velocity: 20 m/s	en	The tram slowed evenly from 20 m/s to 8 m/s over 5 s; what distance did that take?
+find: displacement from initial velocity, final velocity, time; time: 3 с; final velocity: 14 м/с; initial velocity: 6 м/с	uk	Швидкість зросла рівномірно з 6 м/с до 14 м/с за 3 с. Який шлях пройдено?
+find: net force from mass, acceleration; mass: 1100 kg; acceleration: 3 m/s^2	en	What force gives a 1100 kg car 3 m/s^2?
+find: net force from mass, acceleration; mass: 60 кг; acceleration: 2 м/с²	ru	Какая сила нужна, чтобы 60 кг получили ускорение 2 м/с²?
+find: mass from net force, acceleration; acceleration: 1.5 m/s^2; net force: 45 N	pl	Siła 45 N nadaje wózkowi przyspieszenie 1.5 m/s^2. Ile waży wózek?
+find: acceleration from net force, mass; mass: 75 кг; net force: 300 Н	uk	На людину масою 75 кг діє сила 300 Н. З яким прискоренням вона рушить?
+find: acceleration from net force, mass; mass: 900 kg; net force: not said	en	How fast will a 900 kg boat pick up speed when the motor pushes it?
+find: power from frictional force, velocity; velocity: 25 m/s; frictional force: 400 N	en	To keep 25 m/s against 400 N of drag, what power do I need?
+find: power from frictional force, velocity; velocity: 18 км/ч; frictional force: 30 Н	ru	Велосипедист едет 18 км/ч, сопротивление 30 Н. Какую мощность он выдаёт?
+find: velocity from power, frictional force; power: 60 kW; frictional force: 2 kN	pl	Silnik ma 60 kW, opory to 2 kN. Z jaką stałą prędkością pojedzie?
+find: frictional force from power, velocity; velocity: 5 м/с; power: 200 Вт	uk	При 200 Вт їду рівно 5 м/с. Яка сила опору?
+find: kinetic energy from mass, velocity; mass: 60 g; velocity: 50 m/s	en	Tennis serve: 60 g ball, 50 m/s. Energy?
+find: velocity from kinetic energy, mass; kinetic energy: 250 Дж; mass: 5 кг	ru	У тела 5 кг энергия движения 250 Дж. Как быстро оно летит?
+find: kinetic energy from mass, velocity; mass: 70 kg; velocity: not said	pl	Ile energii ruchu ma biegacz o masie 70 kg?
+find: potential energy from mass, gravity, height; mass: 12 кг; gravity: not said; height: 3 м	ru	Поднял ящик 12 кг на полку 3 м. Сколько энергии он теперь запас?
+find: height from potential energy, mass, gravity; mass: 20 kg; potential energy: 600 J; gravity: not said	en	A 20 kg bag gained 600 J when I lifted it. How high is it?
+find: potential energy from mass, gravity, height; mass: 5 kg; gravity: not said; height: 40 cm	pl	Kot 5 kg wskoczył na 40 cm. Jaką ma energię potencjalną?
+find: pressure from force, area; force: 700 Н; area: 0,04 м²	uk	Людина тисне на підлогу з силою 700 Н, площа підошов 0,04 м². Який тиск?
+find: force from pressure, area; pressure: 200 kPa; area: 0.01 m^2	en	A valve of 0.01 m^2 sees 200 kPa. What force is on it?
+find: area from pressure, force; pressure: 500 Па; force: 100 Н	ru	На какую площадь надо распределить 100 Н, чтобы давление было 500 Па?
+find: time from speed, distance; speed: 80 km/h; distance: 200 km	pl	Ile zajmie mi 200 km przy 80 km/h?
+find: speed from distance, time; distance: 10 км; time: 50 мин	ru	Пробежал 10 км за 50 мин, с какой скоростью бежал?
+find: distance from speed, time; speed: 15 км/год; time: 40 хв	uk	Їхав 40 хв зі швидкістю 15 км/год. Скільки проїхав?
+find: time from speed, distance; speed: 5 km/h; distance: not said	en	I walk at 5 km/h, when will I get to the station?
+find: net work from average force, distance; distance: 15 m; average force: 80 N	en	I pushed a cart with 80 N for 15 m. How much work was that?
+find: average force from net work, distance; distance: 6 м; net work: 900 Дж	uk	Щоб протягти мішок 6 м, витрачено роботу 900 Дж. З якою силою тягли?
+find: none of these	en	What does 5 kg of potatoes cost at 3 zloty a kilo?
+find: none of these	en	A 2 kg stone and a 5 m rope: which one is older?
+find: none of these	pl	Ile litrów wody zmieści się w wannie o długości 1.5 m?
+find: none of these	pl	Dlaczego lód jest śliski?
+find: none of these	ru	Какая плотность у бруска массой 3 кг?
+find: none of these	ru	Сколько киловатт-часов съест чайник 2 кВт за 15 минут?
+find: none of these	uk	Чи встигну я на потяг?
+find: none of these	uk	Який імпульс у м'яча масою 0,5 кг при 10 м/с?

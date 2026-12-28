@@ -27,7 +27,7 @@ object Fetch:
 
   private def lines(text: String) = text.linesIterator.map(_.trim).filter(l => l.nonEmpty && !l.startsWith("#")).toVector
   def links(text: String): Vector[String] = lines(text).filterNot(_.startsWith("-"))
-  /** `- name`: a law that stands and is left out all the same, by a person's word (a twin of another, one nobody would
+  /** `- a = b * c`, as the report prints it: a law that stands and is left out all the same, by a person's word (a twin of another, one nobody would
    * ask so) */
   def left(text: String): Set[String] = lines(text).filter(_.startsWith("-")).map(_.drop(1).trim).toSet
 

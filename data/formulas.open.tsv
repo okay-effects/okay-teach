@@ -1,0 +1,66 @@
+# data/formulas.heldout.tsv under the names of the laws of examples/formulas.links; what those laws do not answer (free
+# fall from a height) is none of these. Never shown to a teacher, nothing tuned on it
+find: speed from distance, time; distance: 42 km; time: 3 h	en	My bike trip was 42 km and took 3 h. How fast was I on average?
+find: speed from distance, time; distance: 600 км; time: 8 часов	ru	Проехали 600 км за 8 часов, какая вышла средняя скорость?
+find: speed from distance, time; distance: 400 m; time: 50 s	pl	Przebiegłem 400 m w 50 s. Jaka to średnia prędkość?
+find: speed from distance, time; distance: 12 км; time: 40 хв	uk	Пробіг 12 км за 40 хв. З якою швидкістю я біг?
+find: time from speed, distance; speed: 100 km/h; distance: 350 km	en	How long will I be on the road if I drive 350 km at 100 km/h?
+find: time from speed, distance; speed: 4 км/ч; distance: 10 км	ru	Сколько идти пешком 10 км, если скорость 4 км/ч?
+find: time from speed, distance; speed: 60 km/h; distance: not said	pl	Jadę 60 km/h, kiedy będę u babci?
+find: time from speed, distance; speed: 80 км/год; distance: 240 км	uk	Скільки часу їхати до Львова, якщо до нього 240 км, а швидкість 80 км/год?
+find: distance from speed, time; speed: 15 km/h; time: 40 min	en	I run at 15 km/h. How far do I get in 40 min?
+find: distance from speed, time; speed: 90 км/ч; time: 2.5 часа	ru	Поезд идёт 90 км/ч. Какое расстояние он пройдёт за 2.5 часа?
+find: distance from speed, time; speed: 5 m/s; time: 20 s	pl	Pies biegnie 5 m/s przez 20 s, ile metrów przebiegnie?
+find: distance from speed, time; speed: not said; time: 3 години	uk	Ми їхали 3 години, яку відстань проїхали?
+find: kinetic energy from mass, velocity; mass: 900 kg; velocity: 25 m/s	en	What is the kinetic energy of a 900 kg car at 25 m/s?
+find: kinetic energy from mass, velocity; mass: 0.2 кг; velocity: 30 м/с	ru	Мяч 0.2 кг летит 30 м/с. Сколько в нём кинетической энергии?
+find: kinetic energy from mass, velocity; mass: 60 kg; velocity: 8 m/s	pl	Biegacz waży 60 kg i biegnie 8 m/s. Jaką ma energię ruchu?
+find: kinetic energy from mass, velocity; mass: 1500 кг; velocity: not said	uk	Яка кінетична енергія автомобіля масою 1500 кг?
+find: velocity from kinetic energy, mass; kinetic energy: 200 J; mass: 4 kg	en	A 4 kg cart has 200 J of kinetic energy, how fast does it roll?
+find: velocity from kinetic energy, mass; kinetic energy: 50 Дж; mass: 1 кг	ru	С какой скоростью летит камень 1 кг, если его кинетическая энергия 50 Дж?
+find: mass from kinetic energy, velocity; kinetic energy: 900 J; velocity: 15 m/s	pl	Coś leci 15 m/s i ma energię kinetyczną 900 J. Jaką ma masę?
+find: mass from kinetic energy, velocity; kinetic energy: 32 Дж; velocity: 8 м/с	uk	Тіло рухається зі швидкістю 8 м/с, його кінетична енергія 32 Дж. Яка маса?
+find: potential energy from mass, gravity, height; mass: 25 kg; gravity: not said; height: 3 m	en	I put a 25 kg sack on a shelf 3 m up. How much potential energy does it have there?
+find: potential energy from mass, gravity, height; mass: 70 кг; gravity: not said; height: 300 м	ru	Турист 70 кг поднялся на 300 м. На сколько выросла его потенциальная энергия?
+find: potential energy from mass, gravity, height; mass: 2 kg; gravity: not said; height: 1.5 m	pl	Doniczka 2 kg stoi na parapecie 1.5 m nad ziemią. Jaka jest jej energia potencjalna?
+find: potential energy from mass, gravity, height; mass: 10 кг; gravity: 1.6 м/с²; height: 4 м	uk	На Місяці тяжіння 1.6 м/с². Яка потенціальна енергія каменя 10 кг на висоті 4 м?
+find: height from potential energy, mass, gravity; mass: 5 kg; potential energy: 981 J; gravity: not said	en	How high must I lift 5 kg so that it stores 981 J of potential energy?
+find: mass from potential energy, gravity, height; potential energy: 1200 Дж; gravity: not said; height: 6 м	ru	На высоте 6 м груз имеет потенциальную энергию 1200 Дж. Какая у него масса?
+find: height from potential energy, mass, gravity; mass: 10 kg; potential energy: 500 J; gravity: not said	pl	Na jakiej wysokości skrzynka 10 kg ma 500 J energii potencjalnej?
+find: none of these	en	I dropped my phone from a balcony 12 m up. How fast was it going when it hit the ground?
+find: none of these	ru	С какой скоростью ударится о землю камень, упавший с высоты 45 м?
+find: none of these	pl	Skaczę do wody z 5 m. Z jaką prędkością w nią wpadnę?
+find: none of these	uk	Бурулька впала з даху заввишки 80 м. Яка її швидкість біля землі?
+find: none of these	en	From what height does a stone have to fall to land at 20 m/s?
+find: none of these	ru	Мяч без начальной скорости упал и у земли летел 14 м/с. С какой высоты он падал?
+find: none of these	en	I throw a ball down at 5 m/s from a 30 m bridge. What is its speed at the water?
+find: none of these	ru	Камень бросили вниз со скоростью 3 м/с с высоты 10 м. Какой будет его скорость у земли?
+find: none of these	pl	Rzucam kamień w dół z prędkością 4 m/s z wysokości 15 m, jak szybko uderzy o ziemię?
+find: pressure from force, area; force: 700 N; area: 0.05 m2	en	My shoes touch the snow with 0.05 m2 and I press with 700 N. What pressure is that?
+find: pressure from force, area; force: 500 Н; area: 2 см²	ru	Каблук площадью 2 см² давит с силой 500 Н. Какое давление на пол?
+find: pressure from force, area; force: 1000 N; area: not said	pl	Szafa naciska na podłogę siłą 1000 N, jakie jest ciśnienie?
+find: pressure from force, area; force: 60 Н; area: 3 см²	uk	Натискаю на кнопку з силою 60 Н, її площа 3 см². Який тиск?
+find: force from pressure, area; pressure: 200 kPa; area: 0.01 m2	en	A piston of 0.01 m2 is under 200 kPa. With what force is it pushed?
+find: force from pressure, area; pressure: 5000 Па; area: 2 м²	uk	Вітер тисне 5000 Па на вікно площею 2 м². Яка сила діє на вікно?
+find: area from pressure, force; pressure: 20 кПа; force: 600 Н	ru	Какой площади нужны лыжи, чтобы при силе 600 Н давление было 20 кПа?
+find: area from pressure, force; pressure: 100 kPa; force: 5000 N	pl	Siła 5000 N, a ciśnienie ma być 100 kPa. Jaka powierzchnia jest potrzebna?
+find: net work from average force, distance; distance: 6 m; average force: 80 N	en	I push a cart with a net force of 80 N for 6 m. How much work is done on it?
+find: net work from average force, distance; distance: 20 м; average force: 150 Н	ru	Санки тянут с силой 150 Н на протяжении 20 м. Какую работу совершили?
+find: net work from average force, distance; distance: 10 m; average force: 40 N	pl	Jaką pracę wykona siła 40 N na drodze 10 m?
+find: average force from net work, distance; distance: 12 м; net work: 600 Дж	uk	Щоб протягти ящик на 12 м, виконали роботу 600 Дж. Яка була сила?
+find: distance from net work, average force; net work: 900 J; average force: 30 N	en	With 30 N I did 900 J of work. How far did I push it?
+find: net work from mass, final speed, initial speed; mass: 1000 kg; final speed: 20 m/s; initial speed: 10 m/s	en	How much work speeds a 1000 kg car up from 10 m/s to 20 m/s?
+find: net work from mass, final speed, initial speed; mass: 2 кг; final speed: 6 м/с; initial speed: 2 м/с	ru	Тележку 2 кг разогнали с 2 м/с до 6 м/с. Какая работа совершена?
+find: final speed from net work, mass, initial speed; mass: 8 kg; net work: 400 J; initial speed: 3 m/s	pl	Wózek 8 kg jechał 3 m/s i wykonano nad nim pracę 400 J. Jaką ma teraz prędkość?
+find: none of these	en	How much does it cost to run a 60 W lamp for 5 h at 0.30 a kWh?
+find: none of these	ru	Сколько литров воды в баке 50 см на 40 см на 30 см?
+find: none of these	pl	Dlaczego niebo jest niebieskie?
+find: none of these	uk	Яка напруга, якщо струм 2 А, а опір 10 Ом?
+find: none of these	en	What is pressure, in simple words?
+find: none of these	ru	Привет, что ты умеешь?
+find: none of these	pl	Ile zapłacę za 3 kg jabłek po 4 zł za kilogram?
+find: none of these	uk	За скільки часу закипить 2 л води?
+find: none of these	en	A car speeds up from 0 to 27 m/s in 9 s. What is its acceleration?
+find: none of these	ru	Какая мощность у насоса, если он за 60 с совершает работу 3000 Дж?
+find: none of these	pl	Jaka jest gęstość klocka 2 kg o objętości 0.001 m3?
+find: none of these	uk	Чи правда, що важкі тіла падають швидше?
