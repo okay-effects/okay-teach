@@ -70,16 +70,20 @@ no choice at all. Measured on the 64 sealed questions (right, weighed plain / ca
 rule and 31 / 42 with it; taught 44 / 45 and 44 / 51. The rule cuts no meant answer of the 64.
 A question of NO law is labelled by two: code finds the laws that could take its numbers, the big model reads it again
 among them, and it is kept only when it chooses none. The writer's word alone taught the reader to refuse what the laws
-answer. The laws come as data (`laws.json`, left by `Study`).
+answer. Mended so, 48 / 52 of 64.
+READ BOTH WAYS (`Reader.both`): the plain reading says "none" too easily, the calibrated too seldom, the law itself they
+mistake seldom (2 of 64). Where they agree the reading is trusted (40 of 64, 1 wrong); where they differ the law is
+shown and the page asks to check it (24, one of the two right in 22). These counts and the choice of this way were made
+on the same 64: a fresh set must confirm them. The laws come as data (`laws.json`, left by `Study`).
 
 ## 6. The page
 
 One program for any laws (`page`: `App` on okay-ui, played in tests as a person would), and the subject is data beside
 it: `laws.json` (the laws, each with the address and the words it was read at) and `reader.json` (the domain the reader was
-taught in, its adapter named by its content, the bar). A new subject is new data, not a new program.
+taught in, its adapter named by its content). A new subject is new data, not a new program.
 
 - A question is read by the taught 0.6B in the page; nothing written leaves it. HOW IT WAS UNDERSTOOD stands beside
-  every answer; a reading under the bar says it is unsure.
+  every answer; where the two readings differ it says it is unsure.
 - What was not said is asked for, with its unit; Earth's gravity is taken when unsaid, and told.
 - The answer stands with its steps, the law and where it was read.
 - With no model (no GPU, no reader taught yet) the same is chosen from the list of all that can be computed.

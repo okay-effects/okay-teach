@@ -21,9 +21,8 @@ object InTheBrowser:
     dom.fetch(file, new dom.RequestInit { cache = dom.RequestCache.`no-cache` }).toFuture.flatMap(r =>
       if r.ok then r.text().toFuture.map(t => Some(Json.fromText(t))) else Future.successful(None))
 
-  private def taught(j: Json): Option[Taught] = DomainSpec.fromJson(j("spec")).toOption.map(
-    // no bar: none held when the reader was measured, so every reading is to be checked
-    Taught(_, j("adapter").string, j.field("bar").fold(Double.PositiveInfinity)(_.string.toDouble)))
+  private def taught(j: Json): Option[Taught] =
+    DomainSpec.fromJson(j("spec")).toOption.map(Taught(_, j("adapter").string))
 
   def main(args: Array[String]): Unit =
     val words = Words(dom.document.documentElement.getAttribute("lang"))
@@ -32,7 +31,7 @@ object InTheBrowser:
     val shown = for
       laws <- json("laws.json").map(_.fold(Vector.empty)(Formulas.fromJson))
       reader <- json("reader.json").map(_.flatMap(taught)).recover { case _ => None }
-      app = App(Formulas(laws), words, reader.fold(0.0)(_.bar))
+      app = App(Formulas(laws), words)
       page = ReaderInPage(reader, words.lang)
       _ <- Async.start(Laminar.run(root, inLang)(page.handler(app.main[Browser]))).future
     yield ()

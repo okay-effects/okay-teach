@@ -61,6 +61,21 @@ object Reader:
       }
     yield Two(first, other)
 
+  /**
+   * READ BOTH WAYS, plain and calibrated: they err apart (a taught reader weighed plain says "none" too easily,
+   * calibrated too seldom), so where they agree the reading is trusted, and where they differ a person is shown it to
+   * check. Measured on the 64 sealed questions of the laws: 40 agreed, 1 of them wrong; of the other 24 one of the
+   * two was right in 22 (specs/links.md §5), where no bar on the margin of either way alone held as many.
+   */
+  final case class Both[D, T](plain: Reading[D, T], calibrated: Reading[D, T]):
+    def agree: Boolean = plain.meaning.nonEmpty && plain.meaning == calibrated.meaning
+
+  def both[D, T, R[_]](domain: Domain[D, T], data: D, text: String)(using In[Read, R]): Both[D, T] ! R =
+    for
+      p <- read(domain, data, text)
+      c <- read(domain, data, text, Scoring.ContentFree())
+    yield Both(p, c)
+
   private def step[D, T, R[_]](domain: Domain[D, T], newline: Int, context: Array[Int], empty: Option[Array[Int]],
       r: Reading[D, T], alts: Vector[Option[String]])(
       using In[Read, R]): (Reading[D, T], Vector[Option[String]]) ! R =

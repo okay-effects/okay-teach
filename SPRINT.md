@@ -28,10 +28,11 @@ The queue, in order. `[~]` in progress, `[x]` done (with its outcome), `[ ]` nex
   (the list, a wrong unit refused, 1200 kg at 72 km/h = 240 kJ), and with a reader taught on 623 questions (`Pack` puts
   the data together; first answer 11 s, the next 3 s, WebGPU). Every quantity has a place (spec §5): 51 of 64 sealed.
   Found: the "none of these" questions of the first lesson were often answerable; `Quiz.others` mended, the lesson
-  written and taught again (`runs/formulas-1` is the first).
+  written and taught again (`runs/formulas-1` is the first). Taught again: 48 plain, 52 calibrated; read both
+  ways they agree on 40 with 1 wrong, and the page says when they differ. Five new questions in Chrome: all right.
 - **Next**: (1) the rest of the questions: `Lesson books/formulas-study/laws.json 6 runs/formulas` (replies are kept, it
   goes on); (2) `okay-teach train runs/formulas/spec.json runs/formulas/cases.jsonl runs/formulas/adapter`, `read` on the
-  sealed set, untaught and taught; (3) `reader.json` for the page (spec, adapter, bar) and the names of the
+  sealed set, untaught and taught; (3) the names of the
   variables in other languages (`Named.in`, asked of the 35B); (4) the command `okay-teach app`. `sbt domains/run` hung once
   with nothing to do: run `Teach` by its class path.
 - **Resume**: the model is asked by its plain name (no abilities) on :8090, when no other session measures there.

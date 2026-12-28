@@ -11,9 +11,8 @@ import okay.teach.equations.Said
  * asked and the values said; the law computes; what was not said is asked for. How it was understood always stands
  * beside the answer, and the law with the very words and the address it was read at. With no model the same is chosen
  * from a list.
- * `bar`: a reading less sure than this says so.
  */
-final class App(laws: Formulas, w: Words, bar: Double):
+final class App(laws: Formulas, w: Words):
   private type Meaning = DomainSpec.Meaning
   private final case class Find(law: Formula, asked: Named):
     def label: String = Formulas.label(law, asked, w.lang)
@@ -54,7 +53,7 @@ final class App(laws: Formulas, w: Words, bar: Double):
         working[R](w.title)(Part.text(w.loading), bar(l), Part.text(step)).flatMap(_ => loading) }
     loading.flatMap(_ => working[R](w.title)(Part.text(w.reading))).flatMap(_ => QuestionReader.read[R](q)).flatMap {
       case Left(why) => listed(Vector(Part.warning(w.failed(why))))
-      case Right(u) => settle(u.meaning, u.margin >= bar) }
+      case Right(u) => settle(u.meaning, u.sure) }
 
   /** computed, or what is missing asked for first */
   private def settle[R[_]](meaning: Meaning, sure: Boolean)(using In[Ui, R], In[QuestionReader, R]): Unit ! R =
