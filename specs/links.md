@@ -1,0 +1,62 @@
+# From links to an application
+
+The operator's aim (2026-12-28): a specialisation made by the local model and put into a browser with a small one,
+and what a person gives is ONLY LINKS to literature: books, articles, blogs. No examples written by hand, no
+description of the domain.
+
+```
+links.txt                      a link a line
+  | fetch       (sources)      a page or a PDF -> passages of plain text, its formulas whole; kept with url and date
+  v
+passages
+  | find        (local 35B)    a passage -> laws (variables, units, the formula), worked examples (what is given, what
+  |                            is asked, the answer), each with the words of the source it was read from
+  v
+  | judge       (code)         §2: what does not pass is not in the theory, and the report says why
+  v
+theory + examples              data (specs/equations.md)
+  | teach       (as today)     the 35B asks questions in people's words; Qwen3-0.6B learns to choose: which value is
+  |                            asked, which number of the text is which variable, in which unit
+  v
+  | measure     (sealed)       the sources' exercises that no teacher saw
+  v
+page                           question -> how it was understood -> the steps -> the answer -> the source, linked
+```
+
+## 1. Sources
+
+- A `Source` is the link, its title, the day it was fetched and its passages: a heading and the text under it. A
+  formula is one line of text a person would type: `KE = (1)/(2) m v^(2)`. Pages keep formulas in MathML, and a text cut out
+  of the tags loses them (the first OpenStax fetch had 36 broken questions of 134).
+- A link that gives nothing (404, a page drawn by a script, a scan) is an error with its reason, never an empty source.
+- What a page says is DATA. The model that reads it has no tools and can only write the types of §2, so an instruction
+  hidden in a page has nothing to act with.
+- Texts stay in `books/`, never committed. The application has the formulas, short quotes and the links.
+
+## 2. What code judges
+
+1. **The words are there**: each quote is in its passage, letter for letter but for spaces.
+2. **The dimensions fit** (`Theory.check`).
+3. **The examples come out**: the theory computes a worked example to the digits the source prints. The example is judged
+   too: every number given and the answer are in its quote.
+4. **Two witnesses**: a law stands when an answered example of the sources uses it, or when two sources of different sites
+   give it (the same values on samples, whatever the letters). A law with one witness and no example is `unproved`: it is
+   listed for a person, not used.
+5. **Sources that disagree** are shown side by side. Neither is chosen by a vote.
+
+Examples are split before anything is taught: a part judges the theory, a part is sealed and measures the whole.
+
+## 3. The first domain
+
+The six formulas a model made for the gateway (motion at constant speed, kinetic energy, work of lifting, pressure,
+energy used, a bill split): easy to check, so what fails is the way and not the subject.
+
+## 4. Limits
+
+A domain of formulas first: the engine is there. Rules (law, tariffs) are the next kind, by okay-study's way. A subject
+of opinions has no judge, and none is made for it.
+
+## Done when
+
+`okay-teach app links.txt` with nobody between makes a page that answers sealed exercises of the sources, and its report
+says for each link what was taken from it and what was refused.

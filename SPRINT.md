@@ -10,6 +10,17 @@ The queue, in order. `[~]` in progress, `[x]` done (with its outcome), `[ ]` nex
 | T7 the-teacher-taught | next | traces of 6 lessons, the 35B as teacher (T5), then a local model trained on the good steps |
 | T9 teaching-skill | in progress | the whole process as a skill any model can follow: a domain as a JSON spec in the command, SKILL.md, then MCP tools |
 
+## T28 — links-to-app: from links to literature to a page with a small model  `[~]`
+
+- **What**: `specs/links.md`. A person gives only links; the local 35B finds laws and worked examples in the texts, code
+  judges them, a 0.6B reader is taught, a page is made. First domain: `examples/formulas.links`.
+- **Done**: `sources/` (2026-12-28): a page or a PDF into passages, formulas whole; the 8 links of the first domain read
+  (`sbt "sources/runMain okay.teach.sources.Fetch examples/formulas.links books/formulas"`).
+- **Next**: (1) find: a passage to laws and examples under a grammar, every one with its quote; (2) judge: §2 of the spec,
+  with `equations`' `Theory`; its report on the 8 links; (3) the reader's domain from the theory, taught and measured on
+  sealed examples; (4) the page on okay-ui; (5) the command `okay-teach app`.
+- **Resume**: the model is asked by its plain name (no abilities) on :8090, when no other session measures there.
+
 ## T1 — first-run: the first real lesson, okay-tax's rules  `[x]`
 
 - **Outcome** (2026-11-27 13:04–13:28; specs/teach.md §7.1; trace data/traces/okay-teach-tax-rules.jsonl): the

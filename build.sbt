@@ -48,7 +48,14 @@ lazy val mlx = (project in file("mlx")).dependsOn(core.jvm)
     fork := true, run / baseDirectory := (ThisBuild / baseDirectory).value,
     javaOptions ++= Seq("--enable-native-access=ALL-UNNAMED", s"-Dokm.lib=$mlxNativeLib/libokm.dylib", "-Xss16m"))
 
-lazy val root = (project in file(".")).aggregate(equations.jvm, equations.js, core.jvm, core.js, mlx, domains)
+/** LITERATURE BY ITS LINKS (specs/links.md): a page or a PDF into passages of plain text, its formulas whole */
+lazy val sources = (project in file("sources"))
+  .settings(name := "okay-teach-sources", publish / skip := true,
+    libraryDependencies ++= Seq("org.jsoup" % "jsoup" % "1.24.1", "org.apache.pdfbox" % "pdfbox" % "3.0.5", munit.value),
+    fork := true, run / baseDirectory := (ThisBuild / baseDirectory).value)
+
+lazy val root = (project in file("."))
+  .aggregate(equations.jvm, equations.js, core.jvm, core.js, mlx, domains, sources)
   .settings(publish / skip := true)
 
 /** THE DOMAINS TAUGHT, and the command `teach` (write, train, read): okay-tax's rules first */
