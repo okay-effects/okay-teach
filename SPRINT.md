@@ -30,10 +30,11 @@ The queue, in order. `[~]` in progress, `[x]` done (with its outcome), `[ ]` nex
   Found: the "none of these" questions of the first lesson were often answerable; `Quiz.others` mended, the lesson
   written and taught again (`runs/formulas-1` is the first). Taught again: 48 plain, 52 calibrated; read both
   ways they agree on 40 with 1 wrong, and the page says when they differ. Five new questions in Chrome: all right.
-- **Next**: (1) the rest of the questions: `Lesson books/formulas-study/laws.json 6 runs/formulas` (replies are kept, it
+- **Next**: (1) done: the rest of the questions: `Lesson books/formulas-study/laws.json 6 runs/formulas` (replies are kept, it
   goes on); (2) `okay-teach train runs/formulas/spec.json runs/formulas/cases.jsonl runs/formulas/adapter`, `read` on the
-  sealed set, untaught and taught; (3) the names of the
-  variables in other languages (`Named.in`, asked of the 35B); (4) the command `okay-teach app`. `sbt domains/run` hung once
+  sealed set, untaught and taught; (3) done: `Names <laws.json>`, the
+  variables in pl/ru/uk (left: ru "average velocity" lost its "average"); a fresh sealed set to confirm the reading both
+  ways; the page published, where is the user's to say; (4) the command `okay-teach app`. `sbt domains/run` hung once
   with nothing to do: run `Teach` by its class path.
 - **Resume**: the model is asked by its plain name (no abilities) on :8090, when no other session measures there.
 
