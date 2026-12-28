@@ -21,9 +21,13 @@ The queue, in order. `[~]` in progress, `[x]` done (with its outcome), `[ ]` nex
   All 8 links (2026-12-28, 619 s, before the mends of fee86a3): 6 laws stood, 28 unproved, 35 refused; one stood wrongly
   (work = energy + energy, by its form alone). Replies are kept in `<dir>/replies` now: a second run asks nothing again.
   The reader's domain (`Formulas`, `Said`, `HoleKind.Quantity`; spec §5): from laws as data to a `DomainSpec`, JVM and JS.
-- **Next**: (1) `Study` on all 8 links again, its report read by hand against the pages; (2) sources that disagree shown side by
-  side (§2.5), the split of examples; (3) the reader's domain from the theory, taught and measured on
-  sealed examples; (4) the page on okay-ui; (5) the command `okay-teach app`.
+  The report on 8 links read by hand (533 s): 8 laws stand and all are right, 28 unproved, 27 refused. The questions
+  (`Quiz`, `Lesson <laws.json> <n> <dir>`): drawn, written by the 35B, labelled by code; 34 of 108 replies written, about
+  92 of 100 questions kept. Sealed: `data/formulas.heldout.tsv` (64, written before them; `okay-teach check`: 64 reached).
+- **Next**: (1) the rest of the questions: `Lesson books/formulas-study/laws.json 6 runs/formulas` (replies are kept, it
+  goes on); (2) `okay-teach train runs/formulas/spec.json runs/formulas/cases.jsonl runs/formulas/adapter`, `read` on the
+  sealed set, untaught and taught; (3) the page on okay-ui; (4) the command `okay-teach app`. `sbt domains/run` hung once
+  with nothing to do: run `Teach` by its class path.
 - **Resume**: the model is asked by its plain name (no abilities) on :8090, when no other session measures there.
 
 ## T1 — first-run: the first real lesson, okay-tax's rules  `[x]`
