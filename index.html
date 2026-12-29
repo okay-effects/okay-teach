@@ -13,6 +13,19 @@
     body main a { overflow-wrap: anywhere; }
     /* the question: its text goes on to a new line, and the field grows down with it */
     body main .okay-form textarea { min-height: 0; max-height: none; resize: none; overflow: hidden; }
+    /* on a phone a row of the solvers is a card: what it finds, from what, its name, how it was checked */
+    @media (max-width: 640px) {
+      table:has(td:nth-child(4)) thead { display: none; }
+      table:has(td:nth-child(4)) :is(tbody, tr, td) { display: block; width: auto; }
+      table:has(td:nth-child(4)) tr { padding: 10px 4px; }
+      table:has(td:nth-child(4)) td { border: 0; padding: 2px 8px; }
+    }
+    /* the chooser of a file, in the page's language */
+    html:not([lang=en]) .okay-file { font-size: 0; }
+    html:not([lang=en]) .okay-file::after { font-size: 15px; }
+    html[lang=pl] .okay-file::after { content: "Wybierz plik…"; }
+    html[lang=ru] .okay-file::after { content: "Выбрать файл…"; }
+    html[lang=uk] .okay-file::after { content: "Вибрати файл…"; }
     header.top { display: flex; align-items: baseline; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #e3e7ee; }
     header.top .name { font-weight: 600; }
     header.top .langs { margin-left: auto; }
@@ -60,10 +73,10 @@
     // where a browser does not size a field by its text itself
     if (!CSS.supports("field-sizing", "content")) document.addEventListener("input", e => { const a = area(e)
       if (a) { a.style.height = "auto"; a.style.height = a.scrollHeight + a.offsetHeight - a.clientHeight + "px" } })
-    // Enter asks, as in a field of one line; Shift+Enter is a new line
+    // Enter asks, as in a field of one line; Shift+Enter is a new line. A text or a program has lines of its own
     document.addEventListener("keydown", e => {
-      if (!area(e) || e.key !== "Enter" || e.shiftKey || e.isComposing) return
+      if (!area(e)?.id.endsWith("question") || e.key !== "Enter" || e.shiftKey || e.isComposing) return
       e.preventDefault(); document.querySelector("#app button")?.click() }) }</script>
-  <script src="main-f7bd6756ca22.js"></script>
+  <script src="main-c0bbf74b238f.js"></script>
 </body>
 </html>
