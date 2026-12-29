@@ -13,6 +13,12 @@
     body main a { overflow-wrap: anywhere; }
     /* the question: its text goes on to a new line, and the field grows down with it */
     body main .okay-form textarea { min-height: 0; max-height: none; resize: none; overflow: hidden; }
+    /* the chooser of a file, in the page's language */
+    html:not([lang=en]) .okay-file { font-size: 0; }
+    html:not([lang=en]) .okay-file::after { font-size: 15px; }
+    html[lang=pl] .okay-file::after { content: "Wybierz plik…"; }
+    html[lang=ru] .okay-file::after { content: "Выбрать файл…"; }
+    html[lang=uk] .okay-file::after { content: "Вибрати файл…"; }
     header.top { display: flex; align-items: baseline; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #e3e7ee; }
     header.top .name { font-weight: 600; }
     header.top .langs { margin-left: auto; }

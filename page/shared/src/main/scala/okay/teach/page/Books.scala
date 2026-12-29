@@ -138,7 +138,7 @@ final class Books(w: Words):
           said[R](book, _))(p.run[R + Solve](Map.empty)).flatMap {
           case Left(why) => program[R](book, t, Vector(Part.problem(why)))
           case Right((q, how)) => program[R](book, t, q.map(v =>
-            Part.info(s"${w.answer}: ${App.pretty(Amount.show(v))}")).toVector :+ Part.code(how.mkString("\n"))) } }
+            Part.info(s"${w.answer}: ${w.units(App.pretty(Amount.show(v)))}")).toVector :+ Part.code(how.mkString("\n"))) } }
 
   /** a value a program leaves to the person; `what.means` is the solver that needs it */
   private def said[R[_]](book: Solvers, what: Named)(using In[Ui, R]): Option[okay.calc.Quantity] ! R =

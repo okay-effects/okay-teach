@@ -116,7 +116,10 @@ object Learn:
       if !done.exists(_.name == s.name) then done :+ s
       else
         val long = s"${s.name}_from_${s.values.tail.map(_.name).mkString("_and_")}"
-        done :+ s.copy(name = if done.exists(_.name == long) then s"${long}_${done.size}" else long))
+        // a name is for reading: one too long is only numbered
+        val name = if long.length <= 45 && !done.exists(_.name == long) then long
+          else Iterator.from(2).map(n => s"${s.name}_$n").find(n => !done.exists(_.name == n)).get
+        done :+ s.copy(name = name))
     val windows = lines ++ lines.zip(lines.drop(1)).map((a, b) => s"$a\n$b")
     val numbers = windows.map(w => w -> Said.in(w)).filter((_, qs) => qs.size >= 2 && qs.size <= 8)
     val (yes, no) = named.map(s => s.copy(proved = proof(s, numbers).toVector)).partition(_.proved.nonEmpty)
