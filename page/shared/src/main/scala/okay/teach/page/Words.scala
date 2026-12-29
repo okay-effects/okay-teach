@@ -60,9 +60,104 @@ final class Words(val lang: String):
     "Модель не впевнена, що зрозуміла питання: перевірте, що написано під «Зрозуміло».")
   def cannot(why: String) = t(s"This cannot be computed: $why", s"Tego nie da się policzyć: $why",
     s"Это нельзя посчитать: $why", s"Це не можна обчислити: $why")
-  def taken(what: String) = t(s"$what was not said: Earth's, 9.81 m/s², is taken.",
-    s"$what: nie podano, przyjęto ziemskie 9,81 m/s².", s"$what: не сказано, взято земное 9,81 м/с².",
-    s"$what: не сказано, взято земне 9,81 м/с².")
+  def taken(what: String, value: String) = t(s"$what was not said: the usual $value is taken.",
+    s"$what: nie podano, przyjęto zwykłe $value.", s"$what: не сказано, взято обычное $value.",
+    s"$what: не сказано, взято звичайне $value.")
+
+  // a book or an article read into solvers
+  val learn = t("Read a book or an article", "Przeczytaj książkę lub artykuł", "Прочитать книгу или статью",
+    "Прочитати книгу або статтю")
+  val books = t("What was read on this device", "Przeczytane na tym urządzeniu", "Прочитано на этом устройстве",
+    "Прочитано на цьому пристрої")
+  val learnLead = t("The formulas of the text become solvers: each has a name, its values with units, and computes " +
+    "whichever value you leave out. The text is read on this device and is sent nowhere.",
+    "Wzory z tekstu stają się rozwiązywaczami: każdy ma nazwę, wartości z jednostkami i liczy tę wartość, której " +
+      "brakuje. Tekst jest czytany na tym urządzeniu i nigdzie nie jest wysyłany.",
+    "Формулы из текста становятся решателями: у каждого есть имя, величины с единицами, и считает он ту величину, " +
+      "которой не хватает. Текст читается на этом устройстве и никуда не отправляется.",
+    "Формули з тексту стають розв’язувачами: кожен має назву, величини з одиницями й обчислює ту величину, якої " +
+      "бракує. Текст читається на цьому пристрої й нікуди не надсилається.")
+  val link = t("Link to an article of Wikipedia or Wikibooks", "Link do artykułu Wikipedii lub Wikibooks",
+    "Ссылка на статью Википедии или Викиучебника", "Посилання на статтю Вікіпедії або Вікіпідручника")
+  val text = t("Or the text itself, pasted, or a file (txt, md, html)",
+    "Albo sam tekst, wklejony, albo plik (txt, md, html)", "Или сам текст: вставьте его или выберите файл " +
+      "(txt, md, html)", "Або сам текст: вставте його або виберіть файл (txt, md, html)")
+  val read = t("Read", "Przeczytaj", "Прочитать", "Прочитати")
+  val nothingGiven = t("Give a link or a text.", "Podaj link albo tekst.", "Дайте ссылку или текст.",
+    "Дайте посилання або текст.")
+  val learning = t("Reading the text…", "Czytam tekst…", "Читаю текст…", "Читаю текст…")
+  val yourText = t("Your text", "Twój tekst", "Ваш текст", "Ваш текст")
+  val pdf = t("A PDF is not read here: open it, copy its text and paste it.",
+    "PDF nie jest tu czytany: otwórz go, skopiuj tekst i wklej.",
+    "PDF здесь не читается: откройте его, скопируйте текст и вставьте.",
+    "PDF тут не читається: відкрийте його, скопіюйте текст і вставте.")
+  def notFetched(why: String) = t(s"The link could not be read from this page ($why). Most sites do not allow it: " +
+    "open the article, copy its text and paste it.",
+    s"Nie udało się przeczytać linku z tej strony ($why). Większość witryn na to nie pozwala: otwórz artykuł, " +
+      "skopiuj tekst i wklej.",
+    s"Ссылку не удалось прочитать с этой страницы ($why). Большинство сайтов этого не разрешают: откройте статью, " +
+      "скопируйте текст и вставьте.",
+    s"Посилання не вдалося прочитати з цієї сторінки ($why). Більшість сайтів цього не дозволяють: відкрийте " +
+      "статтю, скопіюйте текст і вставте.")
+  def badBook(why: String) = t(s"This is not in the language of solvers: $why", s"To nie jest język rozwiązywaczy: $why",
+    s"Это не язык решателей: $why", s"Це не мова розв’язувачів: $why")
+  def noLaws(title: String) = t(s"$title: no formula here became a solver.",
+    s"$title: żaden wzór nie stał się rozwiązywaczem.", s"$title: ни одна формула не стала решателем.",
+    s"$title: жодна формула не стала розв’язувачем.")
+  def solvers(n: Int) = t(s"Solvers: $n", s"Rozwiązywacze: $n", s"Решателей: $n", s"Розв’язувачів: $n")
+  val solver = t("Solver", "Rozwiązywacz", "Решатель", "Розв’язувач")
+  val checked = t("Checked", "Sprawdzenie", "Проверка", "Перевірка")
+  val proved = t("by the text's own numbers", "liczbami z tekstu", "числами самого текста", "числами самого тексту")
+  val fits = t("units agree; compare with the text", "jednostki się zgadzają; porównaj z tekstem",
+    "единицы сходятся; сверьте с текстом", "одиниці сходяться; звірте з текстом")
+  val fitsLead = t("Only the units of this formula were checked. What its letters mean was taken from the text by a " +
+    "program: compare it with the words below.",
+    "Sprawdzono tylko jednostki tego wzoru. Znaczenie liter odczytał z tekstu program: porównaj je ze słowami poniżej.",
+    "У этой формулы проверены только единицы. Что значат её буквы, взяла из текста программа: сверьте с выдержкой ниже.",
+    "У цій формулі перевірено лише одиниці. Що означають її літери, взяла з тексту програма: звірте з уривком нижче.")
+  def provedBy(words: String) = t(s"It gives the text's own numbers: $words", s"Daje liczby z tekstu: $words",
+    s"Даёт числа самого текста: $words", s"Дає числа самого тексту: $words")
+  val formula = t("Formula", "Wzór", "Формула", "Формула")
+  val values = t("Values", "Wartości", "Величины", "Величини")
+  def usually(value: String) = t(s"usually $value", s"zwykle $value", s"обычно $value", s"зазвичай $value")
+  val findWhich = t("Press what you want to find.", "Naciśnij, co chcesz znaleźć.", "Нажмите, что нужно найти.",
+    "Натисніть, що потрібно знайти.")
+  def refused(n: Int) = t(s"Not taken: $n, and why", s"Niewzięte: $n, i dlaczego", s"Не взято: $n, и почему",
+    s"Не взято: $n, і чому")
+  val program = t("Write a program", "Napisz program", "Написать программу", "Написати програму")
+  val programLead = t("Each line performs a solver and names its answer; leave out the value to be found. Write " +
+    "`ask` for a value to be asked of you.",
+    "Każda linia wywołuje rozwiązywacz i nazywa jego odpowiedź; pomiń wartość, której szukasz. `ask` oznacza, że " +
+      "strona o nią zapyta.",
+    "Каждая строка вызывает решатель и даёт имя его ответу; пропустите величину, которую ищете. Вместо значения можно " +
+      "написать `ask`: тогда страница спросит его у вас.",
+    "Кожен рядок викликає розв’язувач і дає ім’я його відповіді; пропустіть величину, яку шукаєте. Замість значення " +
+      "можна написати `ask`: тоді сторінка запитає його у вас.")
+  val run = t("Run", "Uruchom", "Выполнить", "Виконати")
+  val answer = t("Answer", "Odpowiedź", "Ответ", "Відповідь")
+  val forModel = t("For a language model", "Dla modelu językowego", "Для языковой модели", "Для мовної моделі")
+  val forModelLead = t("Paste this into a chat with any language model, then your question: it answers with a program, " +
+    "and “Write a program” here runs it.",
+    "Wklej to do rozmowy z dowolnym modelem językowym, a potem pytanie: odpowie programem, który uruchomisz tutaj " +
+      "przez „Napisz program”.",
+    "Вставьте это в чат с любой языковой моделью, а за ним свой вопрос: она ответит программой, а выполнит её " +
+      "«Написать программу» на этой странице.",
+    "Вставте це в чат із будь-якою мовною моделлю, а за ним своє питання: вона відповість програмою, а виконає її " +
+      "«Написати програму» на цій сторінці.")
+  val asText = t("The solvers as text", "Rozwiązywacze jako tekst", "Решатели текстом", "Розв’язувачі текстом")
+  val asTextLead = t("The whole book in the language of solvers. It can be corrected and read here again, as any text.",
+    "Cała książka w języku rozwiązywaczy. Można ją poprawić i przeczytać tu ponownie, jak każdy tekst.",
+    "Вся книга на языке решателей. Её можно поправить и прочитать здесь снова, как любой текст.",
+    "Уся книга мовою розв’язувачів. Її можна виправити й прочитати тут знову, як будь-який текст.")
+  val copy = t("Copy", "Kopiuj", "Скопировать", "Скопіювати")
+  val copied = t("Copied.", "Skopiowano.", "Скопировано.", "Скопійовано.")
+  val notCopied = t("This browser does not let the page copy: select the text and copy it.",
+    "Ta przeglądarka nie pozwala stronie kopiować: zaznacz tekst i skopiuj go.",
+    "Этот браузер не даёт странице копировать: выделите текст и скопируйте.",
+    "Цей браузер не дає сторінці копіювати: виділіть текст і скопіюйте.")
+  val remove = t("Remove from this device", "Usuń z tego urządzenia", "Убрать с этого устройства",
+    "Прибрати з цього пристрою")
+  val back = t("Back", "Wstecz", "Назад", "Назад")
   def failed(why: String) = t(s"The model could not run here ($why). Choose what to compute from the list.",
     s"Model nie mógł tu zadziałać ($why). Wybierz z listy, co policzyć.",
     s"Модель не смогла здесь работать ($why). Выберите из списка, что посчитать.",

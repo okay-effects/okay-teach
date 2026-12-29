@@ -17,15 +17,7 @@ object ModelProgram:
       v.usual.fold("")(u => s" = $u")).mkString(", ")})" + (s.way match
         case ByPlan(_) => s" gives ${s.values.head.name}"
         case _ => "") + (if s.about.isEmpty then "" else s"   # ${s.about}"))
-    val example = book.all.find(s => s.way.kind == "formula" && s.values.size > 2).fold("") { s =>
-      val out = s.values.head
-      val given_ = s.values.tail.filter(_.usual.isEmpty)
-      s"""
-         |
-         |For example, to find ${out.name}:
-         |x <- ${s.name}(${given_.zipWithIndex.map((v, i) =>
-           s"${v.name} = ${i + 2}${if v.unit == "1" then "" else s" ${v.unit}"}").mkString(", ")})
-         |give x""".stripMargin }
+    val shown = example(book).fold("")((of, lines) => s"\n\nFor example, to find $of:\n$lines")
     s"""You answer questions by a program over solvers. You compute nothing yourself: a solver is performed and its
        |value comes back to you. A line is one of:
        |name <- solver(value = 5 kg, other = name)   performs a solver
@@ -37,7 +29,14 @@ object ModelProgram:
        |question does not say.
        |
        |The solvers:
-       |${ops.mkString("\n")}$example""".stripMargin
+       |${ops.mkString("\n")}$shown""".stripMargin
+
+  /** a program of one line over the book's first solver of some values: what it finds, and its text */
+  def example(book: Solvers): Option[(String, String)] =
+    book.all.find(s => s.way.kind == "formula" && s.values.size > 2).map { s =>
+      val given_ = s.values.tail.filter(_.usual.isEmpty).zipWithIndex.map((v, i) =>
+        s"${v.name} = ${i + 2}${if v.unit == "1" then "" else s" ${v.unit}"}")
+      (s.values.head.name, s"x <- ${s.name}(${given_.mkString(", ")})\ngive x") }
 
   private def message(role: String, text: String) = Json.obj("role" -> Json.Str(role), "content" -> Json.Str(text))
 

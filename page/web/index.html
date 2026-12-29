@@ -60,9 +60,9 @@
     // where a browser does not size a field by its text itself
     if (!CSS.supports("field-sizing", "content")) document.addEventListener("input", e => { const a = area(e)
       if (a) { a.style.height = "auto"; a.style.height = a.scrollHeight + a.offsetHeight - a.clientHeight + "px" } })
-    // Enter asks, as in a field of one line; Shift+Enter is a new line
+    // Enter asks, as in a field of one line; Shift+Enter is a new line. A text or a program has lines of its own
     document.addEventListener("keydown", e => {
-      if (!area(e) || e.key !== "Enter" || e.shiftKey || e.isComposing) return
+      if (!area(e)?.id.endsWith("question") || e.key !== "Enter" || e.shiftKey || e.isComposing) return
       e.preventDefault(); document.querySelector("#app button")?.click() }) }</script>
   <script src="main.js"></script>
 </body>

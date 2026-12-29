@@ -64,9 +64,9 @@ final class Formulas(val laws: Vector[Formula]):
         chosen.get(key(f, v)).filter(_ != DomainSpec.notSaid).flatMap(t => Said.in(t).headOption)
           .map(q => v.name -> q.quantity).toRight(v))
       // nobody says how strong gravity is: it is Earth's, and the answer says it was taken
-      val (taken, open) = missing.partition(gravity)
+      val (taken, open) = missing.partition(usual(_).nonEmpty)
       if open.nonEmpty then Result.Missing(f, asked, open)
-      else theories(f.name).flatMap(_.solve(given_.toMap ++ taken.map(_.name -> earth), asked.name))
+      else theories(f.name).flatMap(_.solve(given_.toMap ++ taken.map(v => v.name -> usual(v).get), asked.name))
         .fold(Result.Cannot(f, _), (q, steps) => Result.Found(f, asked, q, steps, taken)) }
 
 object Formulas:
@@ -80,6 +80,10 @@ object Formulas:
   val earth: Quantity = Quantity.parse("9.81 m/s^2").get
   def gravity(v: Named): Boolean =
     Units.parse(v.unit).exists(_.dim == earth.dim) && s"${v.name} ${v.means}".toLowerCase.contains("gravit")
+
+  /** the value it has when nobody says it */
+  def usual(v: Named): Option[Quantity] =
+    v.usual.flatMap(Quantity.parse).orElse(Option.when(gravity(v))(earth))
 
   def id(f: Formula, v: Named): String = s"${f.name}/${v.name}"
   private def words(name: String) = name.replace('_', ' ').replace('-', ' ')

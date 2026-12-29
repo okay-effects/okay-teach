@@ -1,19 +1,95 @@
 package okay.teach.page
 
-import okay.business.model.{Act, Play, Ui}
+import okay.business.model.{Act, Clipboard, Part, Play, Settings, Table, Ui}
 import okay.business.scala3.*
-import okay.teach.{Formula, Formulas, Named, Place}
+import okay.teach.{Formula, Formulas, Html, Named, Place}
 
 class AppSuite extends munit.FunSuite:
-  type Page[X] = (Ui + QuestionReader + Examples)[X]
+  type Page[X] = (Ui + QuestionReader + Examples + Library + Settings + Clipboard)[X]
+  private val kept = scala.collection.mutable.Map.empty[String, String]
+  private val copied = scala.collection.mutable.Buffer.empty[String]
+  private var fetched: String => Either[String, String] = _ => Left("no network")
   private val speed = Named("speed", "the speed", "m/s", Map("ru" -> "скорость"))
   private val laws = Formulas(Vector(
     Formula("average-speed", "", Vector(speed, Named("distance", "", "m"), Named("time", "", "s")), "distance / time",
       Vector(Place("https://a.b/c", "v = s / t")))))
   private var examples: Either[String, Vector[String]] = Right(Vector("36 km in 2 h, how fast?", "Why?"))
   private def play(lang: String, read: String => Either[String, Understood])(acts: Act*) =
-    Play(steps(QuestionReader.by(read)(Examples.by(examples)(App(laws, Words(lang)).main[Page]))), acts*)
+    Play(steps(QuestionReader.by(read)(Examples.by(examples)(Library.by(fetched, h => Html.Element("body", Map.empty,
+      Vector(Html.Text(h.replaceAll("<[^>]*>", "")))))(keptIn(kept)(copiedTo(copied)(
+      App(laws, Words(lang)).main[Page])))))), acts*)
   private def meant(vs: (String, String)*) = Right(Understood(vs.toVector, sure = true))
+
+  override def beforeEach(context: BeforeEach): Unit = { kept.clear(); copied.clear() }
+  private val article = "Work\nWork is W = F d, where F is the force and d is the distance.\n" +
+    "A force of 20 N over a distance of 5 m does 100 J of work."
+  private val learn = Vector(Act.press("Read a book or an article"), Act.press("Read", w("en").text -> article))
+  private def w(lang: String) = Words(lang)
+  private def nobody = (_: String) => Left("no GPU")
+  /** the parts of a screen as text, its tables' cells too */
+  private def seen(parts: List[Part]): String = parts.map {
+    case Part.Section(t, ps) => s"$t ${seen(ps)}"
+    case t: Table[r] => t.rows.map(x => t.cells(x).map(_.text).mkString(" | ")).mkString("\n")
+    case p => p.toString }.mkString("\n")
+
+  test("a text read into solvers by name, proved by its own numbers, kept on the device"):
+    val p = play("en", nobody)(learn*)
+    assertEquals(p.at.map(_.title), Some("Work"), p.toString)
+    val parts = seen(p.at.get.parts)
+    assert(parts.contains("force, distance | work | " + w("en").proved), parts)
+    assert(play("en", nobody)().at.get.parts.toString.contains(w("en").books))
+    // read again it is one book still
+    play("en", nobody)(learn*)
+    assertEquals(okay.effects.json.Json.fromText(kept("books")).list.size, 1)
+    play("en", nobody)(Act.press("Work"), Act.press(w("en").remove))
+    assertEquals(okay.effects.json.Json.fromText(kept("books")).list.size, 0)
+
+  test("a solver of the book used by hand: any of its values is found"):
+    val p = play("en", nobody)((learn ++ Vector(Act.press("work"), Act.press("force"),
+      Act.press("Compute", "work, J" -> "100", "distance, m" -> "5")))*)
+    assertEquals(p.at.map(_.title), Some("force: 20 N"), p.toString)
+
+  test("a question in own words about the book: always to be checked"):
+    val p = play("en", _ => meant("find" -> "work/work", "force" -> "20 N", "distance" -> "5 m"))(
+      (learn :+ Act.press("Ask", "Your question" -> "20 N over 5 m, the work?"))*)
+    assertEquals(p.at.map(_.title), Some("work: 100 J"), p.toString)
+    assert(p.at.get.parts.toString.contains("not sure"))
+
+  test("a program over the book: run, refused with its reason, a value asked of the person"):
+    def run(text: String) = learn ++ Vector(Act.press(w("en").program), Act.press("Run", w("en").program -> text))
+    assert(play("en", nobody)(run("x <- work(force = 20 N, distance = 5 m)\ngive x / 2")*).at.get.parts.toString
+      .contains("Answer: 50 J"))
+    assert(play("en", nobody)(run("x <- work(force = 20 kg, distance = 5 m)")*).at.get.parts.toString.contains("kg"))
+    val asked = play("en", nobody)((run("x <- work(force = ask, distance = 5 m)\ngive x") :+
+      Act.press("Compute", "force, N" -> "3"))*)
+    assert(asked.at.get.parts.toString.contains("Answer: 15 J"), asked.toString)
+
+  test("the card for a language model, copied"):
+    play("en", nobody)((learn ++ Vector(Act.press(w("en").forModel), Act.press("Copy")))*)
+    assert(copied.head.contains("work(work: J, force: N, distance: m)"), copied.toString)
+
+  test("a link: Wikipedia by the address any page may read; what cannot be read says why"):
+    assertEquals(Library.source("https://en.m.wikipedia.org/wiki/Ohm%27s_law#History"),
+      "https://en.wikipedia.org/api/rest_v1/page/html/Ohm%27s_law")
+    assertEquals(Library.source("https://en.wikibooks.org/wiki/Physics_Study_Guide/Energy"),
+      "https://en.wikibooks.org/api/rest_v1/page/html/Physics_Study_Guide%2FEnergy")
+    assertEquals(Library.source("https://a.b/c"), "https://a.b/c")
+    def of(link: String) = play("en", nobody)(Act.press("Read a book or an article"),
+      Act.press("Read", w("en").link -> link)).at.get
+    assert(of("https://a.b/c").parts.toString.contains("no network"))
+    fetched = _ => Right(s"<html><p>$article</p></html>")
+    assert(seen(of("https://a.b/c").parts).contains(w("en").proved))
+    fetched = _ => Right("%PDF-1.7")
+    assert(of("https://a.b/c.pdf").parts.toString.contains("PDF"))
+    fetched = _ => Left("no network")
+
+  test("a text with no formula, and a book in the language itself, sound or not"):
+    def of(text: String) = play("en", nobody)(Act.press("Read a book or an article"),
+      Act.press("Read", w("en").text -> text)).at.get
+    assert(of("Kant was born in Königsberg.").parts.toString.contains("no formula"))
+    val solver = "solver speed: how fast\n  v: m/s, the speed\n  d: m, the way\n  t: s, the time\n  by formula v = "
+    assertEquals(of(solver + "d / t").title, "speed")
+    assert(of(solver + "d * t").parts.toString.contains("not in the language"))
 
   test("a question answered, how it was understood and where the law was read beside it"):
     val p = play("ru", _ => meant("find" -> "average-speed/speed", "distance" -> "36 км", "time" -> "2 ч"))(

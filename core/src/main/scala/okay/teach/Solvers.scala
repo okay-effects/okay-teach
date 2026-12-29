@@ -150,7 +150,7 @@ object ByPlan:
 /** quantities in the units people name them by */
 object Amount:
   private val units = Vector("1", "m", "kg", "s", "m/s", "m/s^2", "N", "J", "W", "Pa", "m^2", "m^3", "kg/m^3", "m^3/s",
-    "A", "V", "ohm", "C", "K", "mol", "Hz", "N/m", "kg*m/s", "J/kg", "J/K", "V/m", "kg/mol", "J/(kg*K)")
+    "A", "V", "ohm", "C", "K", "mol", "Hz", "N/m", "kg*m/s", "J/kg", "J/K", "V/m", "kg/mol", "J/kg/K")
     .flatMap(u => Units.parse(u).map(_.dim -> u)).distinctBy(_._1).toMap
   def unit(d: Dim): String = units.getOrElse(d, d.toString.replace("·", "*"))
   def show(q: Quantity): String =

@@ -147,12 +147,12 @@ final class ReaderInPage(taught: Option[Taught], lang: String):
         case QuestionReader.Progress() =>
           if loaded.isEmpty then on
           Async.fromFuture[Option[Loading], Rest](watch.next()).flatMap(k)
-        case QuestionReader.Read(question) =>
+        case QuestionReader.Read(question, of) =>
           val read = on.flatMap(q => Read.future(
               Reader.read[DomainSpec.Data, DomainSpec.Meaning, Async + Read](
-                taught.get.spec.domain, Map.empty, question),
+                of.fold(taught.get.spec)(_.spec(taught.get.spec.name)).domain, Map.empty, question),
               q.handler))
-            .map(r => r.meaning.map(Understood(_, r.margin >= taught.get.bar))
+            .map(r => r.meaning.map(Understood(_, of.isEmpty && r.margin >= taught.get.bar))
               .toRight("the question was not read"))
             .recover { case e => Left(Option(e.getMessage).getOrElse(e.toString).take(200)) }
           Async.fromFuture[Either[String, Understood], Rest](read).flatMap(k)))
