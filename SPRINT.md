@@ -15,7 +15,7 @@ The queue, in order. `[~]` in progress, `[x]` done (with its outcome), `[ ]` nex
 - **What**: `specs/solvers.md`. The page reads a link, a file or a pasted text into solvers with plain names; a language of
   solvers and plans; a solver is an effect of the language model (the operator's words, 2026-12-29).
 - **Steps**: (1) the language, its effect and its handlers (`core`: `Solvers`, `Program`, `Solve`) with laws; (2) a model
-  as the program (`Performing`), tried with the 35B; (3) the reading by code (`Reading`), measured on
+  as the program (`ModelProgram`), tried with the 35B; (3) the reading by code (`Reading`), measured on
   `books/formulas-open` against the 35B's 13 laws; (4) the page; (5) played in Chrome, published.
 - **Resume**: the gateway is shared: look at `/admin/status` before asking it.
 

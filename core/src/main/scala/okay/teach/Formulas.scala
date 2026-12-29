@@ -5,8 +5,9 @@ import okay.effects.json.Json
 import okay.teach.equations.{Said, Step, Theory}
 
 /** a variable of a law as its page will say it: its name there, what it is, its unit; `in`: what it is called in other
- * languages ("ru" -> "масса") */
-final case class Named(name: String, means: String, unit: String, in: Map[String, String] = Map.empty)
+ * languages ("ru" -> "масса"); `usual`: its value when nobody says it ("9.81 m/s^2") */
+final case class Named(name: String, means: String, unit: String, in: Map[String, String] = Map.empty,
+    usual: Option[String] = None)
 /** where a law was read: the page's address and its very words */
 final case class Place(url: String, words: String)
 /** A LAW READY FOR USE: its name, what it computes, its variables (the left first), its right side as text, where it
