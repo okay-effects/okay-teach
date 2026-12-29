@@ -10,6 +10,15 @@ The queue, in order. `[~]` in progress, `[x]` done (with its outcome), `[ ]` nex
 | T7 the-teacher-taught | next | traces of 6 lessons, the 35B as teacher (T5), then a local model trained on the good steps |
 | T9 teaching-skill | in progress | the whole process as a skill any model can follow: a domain as a JSON spec in the command, SKILL.md, then MCP tools |
 
+## T29 — read-a-book: a book read in the page into solvers  `[~]`
+
+- **What**: `specs/solvers.md`. The page reads a link, a file or a pasted text into solvers with plain names; a language of
+  solvers and plans; a solver is an effect of the language model (the operator's words, 2026-12-29).
+- **Steps**: (1) the language, its effect and its handlers (`core`: `Solvers`, `Program`, `Solve`) with laws; (2) a model
+  as the program (`Performing`), tried with the 35B; (3) the reading by code (`Reading`), measured on
+  `books/formulas-open` against the 35B's 13 laws; (4) the page; (5) played in Chrome, published.
+- **Resume**: the gateway is shared: look at `/admin/status` before asking it.
+
 ## T28 — links-to-app: from links to literature to a page with a small model  `[~]`
 
 - **What**: `specs/links.md`. A person gives only links; the local 35B finds laws and worked examples in the texts, code
