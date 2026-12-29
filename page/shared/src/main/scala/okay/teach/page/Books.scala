@@ -33,7 +33,13 @@ final class Books(w: Words):
   def id(k: Kept): String = s"book-${(k.title + k.place).hashCode.toHexString}"
   def list(books: Vector[Kept]): Part =
     Table(books.toList)(Column.slot("")(id), Column.text("")(k => w.solvers(solvers(k).all.size))).keyedBy(id)
+  /** the book from both sides: its solvers, and its text as a matrix; one read before texts were kept has no text */
+  private def shelf[R[_]](k: Kept)(using In[Library, R]): Shelf ! R =
+    Library.get[R](id(k)).map(t => Shelf(solvers(k), t.fold(Vector.empty)(Library.plain)))
   private def solvers(k: Kept): Solvers = SolverText.parse(k.text).getOrElse(Solvers(Vector.empty))
+
+  /** a book, what of it became no solver, and its text */
+  private type Read = (Kept, Vector[(String, String)], String)
 
   /** THE TEXT ASKED FOR, READ, AND ITS BOOK OPENED */
   def learn[R[_]](using In[Ui, R], In[QuestionReader, R], In[Examples, R], In[Library, R], In[Settings, R],
@@ -47,22 +53,27 @@ final class Books(w: Words):
         case Some((None, None)) => form(Vector(Part.warning(w.nothingGiven)))
         case Some((link, text)) => working[R](w.learn)(Part.text(w.learning)).flatMap(_ => got(link, text)).flatMap {
           case Left(why) => form(Vector(Part.problem(why)))
-          case Right((k, refused)) if solvers(k).all.isEmpty =>
+          case Right((k, refused, text)) if solvers(k).all.isEmpty && Index.words(text).isEmpty =>
             form(Vector(Part.warning(w.noLaws(k.title))) ++ notTaken(refused))
-          case Right((k, refused)) =>
-            without[R](k).flatMap(o => keepAll[R](k +: o)).flatMap(_ => open[R](k, refused)) } }
-    def got(link: Option[String], text: Option[String]): Either[String, (Kept, Vector[(String, String)])] ! R =
+          case Right((k, refused, text)) =>
+            for
+              others <- without[R](k)
+              _ <- keepAll[R](k +: others)
+              put <- Library.put[R](id(k), text)
+              _ <- open[R](k, notTaken(refused) ++ Option.when(!put)(Part.warning(w.notKept)))
+            yield () } }
+    def got(link: Option[String], text: Option[String]): Either[String, Read] ! R =
       link.filter(_ => text.isEmpty).fold(of(text.getOrElse(""), w.yourText))(l =>
         Library.fetch[R](l).flatMap(_.fold(why => pure(Left(w.notFetched(why))), of(_, l))))
-    def of(text: String, place: String): Either[String, (Kept, Vector[(String, String)])] ! R =
+    def of(text: String, place: String): Either[String, Read] ! R =
       def learnt(title: String, ps: Vector[(String, String)]) =
         val l = Learn.from(ps, place)
-        Right((Kept(title, place, SolverText.write(l.book)), l.refused))
+        Right((Kept(title, place, SolverText.write(l.book)), l.refused, Library.written(ps)))
       Library.kind(text) match
         case Library.Kind.Pdf => pure(Left(w.pdf))
         case Library.Kind.Book(Left(why)) => pure(Left(w.badBook(why)))
         case Library.Kind.Book(Right(b)) => pure(Right((Kept(b.all.head.name.replace('_', ' '), place,
-          SolverText.write(b)), Vector.empty)))
+          SolverText.write(b)), Vector.empty, "")))
         case Library.Kind.Page => Library.parse[R](text).map { h =>
           val (title, ps) = Html.passages(h)
           learnt(if title.isEmpty then place else title, ps) }
@@ -75,29 +86,68 @@ final class Books(w: Words):
   private def notTaken(refused: Vector[(String, String)]): Vector[Part] = Option.when(refused.nonEmpty)(
     Part.help(w.refused(refused.size))(refused.take(200).map((words, why) => Part.text(s"$words — $why"))*)).toVector
 
-  /** THE BOOK: its solvers by name, and the ways to use them */
-  def open[R[_]](k: Kept, refused: Vector[(String, String)] = Vector.empty)(using In[Ui, R], In[QuestionReader, R],
+  /** THE BOOK: its solvers by name, its text to search, and the ways to use them */
+  def open[R[_]](k: Kept, notes: Vector[Part] = Vector.empty)(using In[Ui, R], In[QuestionReader, R],
       In[Examples, R], In[Library, R], In[Settings, R], In[Clipboard, R]): Unit ! R =
-    val book = solvers(k)
-    val app = App(book.formulas, w, inBook = true)
-    def row(s: Solver) = s"solver-${s.name}"
-    def label(s: Solver) = called(s.values.head)
+    shelf[R](k).flatMap(opened[R](k, _, notes))
+
+  private def opened[R[_]](k: Kept, shelf: Shelf, notes: Vector[Part])(using In[Ui, R], In[QuestionReader, R],
+      In[Examples, R], In[Library, R], In[Settings, R], In[Clipboard, R]): Unit ! R =
+    val book = shelf.solvers
+    val app = App(book.formulas, w, Some(shelf))
     val f = Form(Tuple1(Field.longText(w.question).keyed(App.question)))
-    val list = Table(book.all.toList)(Column.slot(w.find)(row),
-      Column.text(w.from)(s => s.values.tail.map(called(_)).mkString(", ")), Column.text(w.solver)(_.name),
-      Column.text(w.checked)(s => if s.proved.nonEmpty then w.proved else w.fits)).keyedBy(row)
-    show(Screen[Leaf](k.title)((Vector(App.place(k.place), f, Part.section(w.solvers(book.all.size))(list)) ++
-      notTaken(refused))*)(
-      (List(Button.submit(w.ask, f)(q => Leaf.Ask(App.line(q._1))), Button(w.program)(Leaf.Program),
-        Button(w.forModel)(Leaf.Model), Button(w.asText)(Leaf.Text), Button(w.remove)(Leaf.Remove),
-        Button(w.back)(Leaf.Back)) ++ book.all.map(s => Button(label(s))(Leaf.Open(s)).at(row(s))))*)).flatMap {
+    val some = book.all.nonEmpty
+    val list = if some then Part.section(w.solvers(book.all.size))(table(book.all)) else Part.info(w.onlyText)
+    val asks = List(Button.submit(w.ask, f)(q => Leaf.Ask(App.line(q._1))))
+    val uses = if some then List(Button(w.program)(Leaf.Program), Button(w.forModel)(Leaf.Model),
+      Button(w.asText)(Leaf.Text)) else Nil
+    def again = opened[R](k, shelf, notes)
+    show(Screen[Leaf](k.title)((Vector(App.place(k.place), f, list) ++ notes)*)(
+      (asks ++ uses ++ List(Button(w.remove)(Leaf.Remove), Button(w.back)(Leaf.Back)) ++
+        book.all.map(s => Button(label(s))(Leaf.Open(s)).at(row(s))))*)).flatMap {
       case Leaf.Back => pure(())
-      case Leaf.Remove => without[R](k).flatMap(keepAll[R](_))
-      case Leaf.Ask(q) => app.asked[R](q, tried = false).flatMap(_ => open[R](k, refused))
-      case Leaf.Program => program[R](book, ModelProgram.example(book).fold("")(_._2)).flatMap(_ => open[R](k, refused))
-      case Leaf.Model => text[R](w.forModel, w.forModelLead, ModelProgram.card(book)).flatMap(_ => open[R](k, refused))
-      case Leaf.Text => text[R](w.asText, w.asTextLead, k.text).flatMap(_ => open[R](k, refused))
-      case Leaf.Open(s) => one[R](book, app, s).flatMap(_ => open[R](k, refused)) }
+      case Leaf.Remove => without[R](k).flatMap(keepAll[R](_)).flatMap(_ => Library.put[R](id(k), "")).map(_ => ())
+      case Leaf.Ask(q) => (if shelf.isEmpty then app.asked[R](q, tried = false) else found[R](shelf, app, q))
+        .flatMap(_ => again)
+      case Leaf.Program => program[R](shelf, ModelProgram.example(book).fold("")(_._2)).flatMap(_ => again)
+      case Leaf.Model => text[R](w.forModel, w.forModelLead, ModelProgram.card(book)).flatMap(_ => again)
+      case Leaf.Text => text[R](w.asText, w.asTextLead, k.text).flatMap(_ => again)
+      case Leaf.Open(s) => one[R](shelf, app, s).flatMap(_ => again) }
+
+  private def row(s: Solver) = s"solver-${s.name}"
+  private def label(s: Solver) = called(s.values.head)
+  private def table(solvers: Vector[Solver]) = Table(solvers.toList)(Column.slot(w.find)(row),
+    Column.text(w.from)(s => s.values.tail.map(called(_)).mkString(", ")), Column.text(w.solver)(_.name),
+    Column.text(w.checked)(s => if s.proved.nonEmpty then w.proved else w.fits)).keyedBy(row)
+
+  private enum Next:
+    case Use(solver: Solver)
+    case Read, Model, Back
+
+  /** WHAT THE BOOK HAS FOR A QUESTION, at once and with no model: the solvers it is about, and passages of the text.
+   * From here a solver is used by hand, or the question is read by the page's model and computed */
+  private def found[R[_]](shelf: Shelf, app: App, question: String)(using In[Ui, R], In[QuestionReader, R],
+      In[Examples, R], In[Clipboard, R]): Unit ! R =
+    val solvers = shelf.near(question, 3)
+    val passages = shelf.find(question, 5)
+    val related = shelf.around(question, 6)
+    val parts = Option.when(solvers.nonEmpty)(Part.section(w.about)(table(solvers))).toVector ++
+      passages.map(p => Part.section(if p.heading.isEmpty then w.passage else p.heading)((
+        Vector(Part.text(s"«${p.sentence}»")) ++
+        Option.when(p.solvers.nonEmpty)(Part.text(s"${w.solver}: ${p.solvers.map(_.name).mkString(", ")}")) ++
+        Option.when(p.passage.trim != p.sentence)(Part.help(w.whole)(p.passage.linesIterator.map(Part.text).toVector*))
+        )*)) ++
+      Option.when(related.nonEmpty)(Part.text(w.related(related.mkString(", ")))) ++
+      Option.when(passages.isEmpty)(Part.warning(w.notFound))
+    val again = () => found[R](shelf, app, question)
+    show(Screen[Next](question)(parts*)((solvers.map(s => Button(label(s))(Next.Use(s)).at(row(s))) ++
+      Option.when(shelf.solvers.all.nonEmpty)(Button(w.readIt)(Next.Read)) ++
+      Vector(Button(w.forModel)(Next.Model), Button(w.back)(Next.Back)))*)).flatMap {
+      case Next.Back => pure(())
+      case Next.Read => app.asked[R](question, tried = false).flatMap(_ => again())
+      case Next.Model => text[R](w.forModel, w.forModelFound, ModelProgram.card(shelf, question, 8, 5))
+        .flatMap(_ => again())
+      case Next.Use(s) => one[R](shelf, app, s, question).flatMap(_ => again()) }
 
   /** what a value is called on the page */
   private def called(v: Named): String = v.in.getOrElse(w.lang,
@@ -105,9 +155,10 @@ final class Books(w: Words):
 
   /** ONE SOLVER: its values, how it answers, how it was checked, its place; a formula finds any of its values, a plan
    * is performed by a program */
-  private def one[R[_]](book: Solvers, app: App, s: Solver)(using In[Ui, R], In[QuestionReader, R], In[Examples, R])
+  private def one[R[_]](shelf: Shelf, app: App, s: Solver, question: String = "")(using In[Ui, R],
+      In[QuestionReader, R], In[Examples, R])
       : Unit ! R =
-    val finds = book.formulas.finds.filter(_._1.name == s.name).map(_._2)
+    val finds = shelf.solvers.formulas.finds.filter(_._1.name == s.name).map(_._2)
     val values = s.values.map(v => s"${v.name}, ${w.units(App.pretty(v.unit))}" ->
       (called(v) + v.usual.fold("")(u => s"; ${w.usually(w.units(App.pretty(u)))}")))
     val trust = s.proved match
@@ -120,13 +171,14 @@ final class Books(w: Words):
       ((if finds.isEmpty then Vector(s.values.head) else finds).map(v => Button(called(v))(Option(v))) :+
         Button(w.back)(None))*)).flatMap {
       case None => pure(())
-      case Some(v) if finds.nonEmpty => app.compute[R](s.name, v.name)
-      case Some(_) => program[R](book, s"x <- ${s.name}(${s.values.tail.filter(_.usual.isEmpty)
+      case Some(v) if finds.nonEmpty => app.compute[R](s.name, v.name, question)
+      case Some(_) => program[R](shelf, s"x <- ${s.name}(${s.values.tail.filter(_.usual.isEmpty)
         .map(v => s"${v.name} = ask").mkString(", ")})\ngive x") }
 
   /** A PROGRAM OVER THE BOOK, written and run: each line with its value beside it */
-  private def program[R[_]](book: Solvers, written: String, notes: Vector[Part] = Vector.empty)(using In[Ui, R])
+  private def program[R[_]](shelf: Shelf, written: String, notes: Vector[Part] = Vector.empty)(using In[Ui, R])
       : Unit ! R =
+    val book = shelf.solvers
     val f = Form.one(Field.longText(w.program).keyed("program").initially(written))
     val signatures = book.all.map(s => s"${s.name}(${s.values.map(v => s"${v.name}: ${v.unit}").mkString(", ")})")
     show(Screen[Option[String]](w.program)(((Part.text(w.programLead) +: notes) ++
@@ -134,11 +186,11 @@ final class Books(w: Words):
       Button.submit(w.run, f)(Some(_)), Button(w.back)(None))).flatMap {
       case None => pure(())
       case Some(t) => Program.parse(t).flatMap(p => p.check(book).map(_ => p)) match
-        case Left(why) => program[R](book, t, Vector(Part.problem(why)))
+        case Left(why) => program[R](shelf, t, Vector(Part.problem(why)))
         case Right(p) => Solve.by[R + Solve, R, Either[String, (Option[okay.calc.Quantity], Vector[String])]](book,
-          said[R](book, _))(p.run[R + Solve](Map.empty)).flatMap {
-          case Left(why) => program[R](book, t, Vector(Part.problem(why)))
-          case Right((q, how)) => program[R](book, t, q.map(v =>
+          said[R](book, _), shelf.find(_, 3))(p.run[R + Solve](Map.empty)).flatMap {
+          case Left(why) => program[R](shelf, t, Vector(Part.problem(why)))
+          case Right((q, how)) => program[R](shelf, t, q.map(v =>
             Part.info(s"${w.answer}: ${w.units(App.pretty(Amount.show(v)))}")).toVector :+
             Part.code(how.mkString("\n"))) } }
 

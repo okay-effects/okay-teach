@@ -15,22 +15,28 @@ final case class Solved(of: Named, value: Quantity, how: Vector[String])
 enum Solve[X]:
   case Call(solver: String, args: Map[String, Quantity]) extends Solve[Either[String, Solved]]
   case Ask(what: Named) extends Solve[Option[Quantity]]
+  /** the text of the book searched: its passages, and the solvers read in them */
+  case Find(words: String) extends Solve[Vector[Found]]
 
 object Solve:
   type Answer = Either[String, Solved]
   def call[R[_]](solver: String, args: Map[String, Quantity])(using In[Solve, R]): Answer ! R =
     perform[Solve](Call(solver, args))
+  def find[R[_]](words: String)(using In[Solve, R]): Vector[Found] ! R = perform[Solve](Find(words))
   def ask[R[_]](what: Named)(using In[Solve, R]): Option[Quantity] ! R = perform[Solve](Ask(what))
 
   /** THE BOOK AS THE HANDLER: a call is answered as its solver does, which may perform others of the book in its
-   * turn; what is asked of a person goes to `person` */
-  def by[R[_], Rest[_], A](book: Solvers, person: Named => Option[Quantity] ! Rest)(p: A ! R)(
+   * turn; what is asked of a person goes to `person`, what is looked for in its text to `text` */
+  def by[R[_], Rest[_], A](book: Solvers, person: Named => Option[Quantity] ! Rest,
+      text: String => Vector[Found] = _ => Vector.empty)(p: A ! R)(
       using Split[Solve, R, Rest]): A ! Rest =
     handle(p, Handler.general[Solve, Rest, A, A](pure)([X] => (op: Solve[X], k: X => A ! Rest) => op match
       case Call(name, args) => book.find(name) match
         case Left(why) => k(Left(why))
-        case Right(s) => by[Rest + Solve, Rest, Answer](book, person)(s.way.answer[Rest + Solve](s, args)).flatMap(k)
-      case Ask(what) => person(what).flatMap(k)))
+        case Right(s) => by[Rest + Solve, Rest, Answer](book, person, text)(
+          s.way.answer[Rest + Solve](s, args)).flatMap(k)
+      case Ask(what) => person(what).flatMap(k)
+      case Find(words) => k(text(words))))
 
   /** with nobody to ask */
   def alone[A](book: Solvers)(p: A ! Solve): A = run(by[Solve, Pure, A](book, _ => pure(None))(p))
@@ -54,6 +60,10 @@ final case class Kind(word: String, read: (Vector[Named], Vector[String]) => Eit
 final case class Solver(name: String, about: String, values: Vector[Named], way: Way,
     read: Vector[Place] = Vector.empty, proved: Vector[String] = Vector.empty):
   def value(n: String): Option[Named] = values.find(_.name == n)
+  /** the operation as whoever writes a program is told it */
+  def signature: String = s"$name(${values.map(v => s"${v.name}: ${v.unit}${v.usual.fold("")(u => s" = $u")}")
+    .mkString(", ")})${if way.kind == "plan" then s" gives ${values.head.name}" else ""}" +
+    (if about.isEmpty then "" else s"   # $about")
   /** the one value left out is found; those with a usual value may be left out besides */
   def leftOut(given_ : Set[String]): Either[String, Named] =
     val out = values.filterNot(v => given_(v.name))

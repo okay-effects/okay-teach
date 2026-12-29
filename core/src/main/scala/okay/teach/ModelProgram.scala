@@ -12,24 +12,33 @@ import okay.scala3.*
  */
 object ModelProgram:
   /** the book as a model is told it: the language and every signature; the same text serves any model, pasted */
-  def card(book: Solvers): String =
-    val ops = book.all.map(s => s"${s.name}(${s.values.map(v => s"${v.name}: ${v.unit}" +
-      v.usual.fold("")(u => s" = $u")).mkString(", ")})" + (s.way match
-        case ByPlan(_) => s" gives ${s.values.head.name}"
-        case _ => "") + (if s.about.isEmpty then "" else s"   # ${s.about}"))
+  def card(book: Solvers, contents: Vector[String] = Vector.empty): String =
+    val find = if contents.isEmpty then "" else "\nfind \"words\"                                 " +
+      "searches the text of the book, by words of its own language:\n" + " " * 46 +
+      "its sentences and more solvers come back.\n" +
+      "An amount stands in the question or in what was found: one of your memory is refused.\n" +
+      s"The text speaks of: ${contents.mkString("; ")}"
     val shown = example(book).fold("")((of, lines) => s"\n\nFor example, to find $of:\n$lines")
     s"""You answer questions by a program over solvers. You compute nothing yourself: a solver is performed and its
        |value comes back to you. A line is one of:
        |name <- solver(value = 5 kg, other = name)   performs a solver
        |name = a - 2 * b                             computes from names and numbers with units
-       |give name                                    ends the program with the answer
+       |give name                                    ends the program with the answer$find
        |A solver relates its values: give it all of them but one, and the one you leave out is what comes back. Leave
        |out what you want to know, whichever it is. A value with "=" after its unit is usual and need not be given. A
        |number is written with its unit as the question says it. `value = ask` asks the person for a value that the
        |question does not say.
        |
        |The solvers:
-       |${ops.mkString("\n")}$shown""".stripMargin
+       |${book.all.map(_.signature).mkString("\n")}$shown""".stripMargin
+
+  /** a question with what the book has for it, to be given to a model whole: its solvers and passages */
+  def card(shelf: Shelf, question: String, solvers: Int, passages: Int): String =
+    val near = shelf.near(question, solvers)
+    val says = shelf.find(question, passages).map(f => s"[${f.heading}]\n${f.passage}")
+    (if near.isEmpty then "Answer by the text alone. If it does not say, reply: the text does not say."
+     else card(Solvers(near))) +
+      (if says.isEmpty then "" else s"\n\nThe text says:\n${says.mkString("\n\n")}") + s"\n\nThe question: $question"
 
   /** a program of one line over the book's first solver of some values: what it finds, and its text */
   def example(book: Solvers): Option[(String, String)] =
@@ -40,11 +49,23 @@ object ModelProgram:
 
   private def message(role: String, text: String) = Json.obj("role" -> Json.Str(role), "content" -> Json.Str(text))
 
+  private val withUnit = """(?:^|[^\w.])(\d+(?:[.,]\d+)?)\s*[A-Za-zµΩ]""".r
+  private def number(s: String) = BigDecimal(s.replace(',', '.')).bigDecimal.stripTrailingZeros
+  /** every number of a text; one written in groups (13 600) is one, and its groups too */
+  private def numbers(text: String): Vector[java.math.BigDecimal] =
+    val one = """\d+(?:[.,]\d+)?""".r
+    val grouped = """\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)""".r
+    (one.findAllIn(text) ++ grouped.findAllIn(text).map(_.filter(_.isDigit))).map(number).toVector
+
   /** what came of it: the answer, the lines with their values, and how many times the model was asked */
   final case class Performed(answer: Either[String, Quantity], lines: Vector[String], asked: Int)
 
-  def solve[R[_]](book: Solvers, question: String, rounds: Int = 4)(using In[Llm, R], In[Solve, R]): Performed ! R =
-    val system = card(book) + "\n\nReply with the program's lines alone. If no solver here can answer, reply: none"
+  /** `contents`: what the book's text speaks of, if it can be searched; `shown`: the solvers put on
+   * the card, those of a large book that the question is about (`Shelf.near`); every solver of `book` can be performed */
+  def solve[R[_]](book: Solvers, question: String, rounds: Int = 4,
+      contents: Vector[String] = Vector.empty, shown: Option[Solvers] = None)(using In[Llm, R], In[Solve, R]): Performed ! R =
+    val system = card(shown.getOrElse(book), contents) + "\n\nReply with the program's lines alone. " +
+      "If no solver here can answer, reply: none"
     def go(known: Map[String, Quantity], done: Vector[String], why: String, n: Int): Performed ! R =
       if n >= rounds then pure(Performed(Left(why), done, n))
       else
@@ -62,15 +83,32 @@ object ModelProgram:
             case (now, all, Some(Left(w))) => go(now, all, w, n + 1)
             case (now, all, None) => go(now, all, "", n + 1) } }
 
+    /** with a text to search, an amount of the model's own memory is refused: it stands in the question, in what was
+     * found or in what was computed; small whole numbers may have been said in words */
+    def remembered(l: Line, done: Vector[String]): Option[String] =
+      val said = (question +: done).flatMap(numbers).toSet
+      val written = l match
+        case Line.Perform(_, _, as) => as.collect { case (_, Arg.Of(_, w)) => w }
+        case Line.Let(_, _, w) => Vector(w)
+        case Line.Give(_, w) => Vector(w)
+        case Line.Find(_) => Vector.empty
+      Option.when(contents.nonEmpty)(written).toVector.flatten.flatMap(withUnit.findAllMatchIn(_).map(_.group(1)))
+        .find(n => { val x = number(n); !said(x) && !(BigDecimal(x).isWhole && BigDecimal(x) <= 12) })
+        .map(n => s"`$l`: neither the question nor the text found says $n: search the text for it")
+
     /** line by line, each performed before the next is looked at, until one gives or is refused */
     def lines(ls: Vector[String], known: Map[String, Quantity], done: Vector[String])
         : (Map[String, Quantity], Vector[String], Option[Either[String, Quantity]]) ! R = ls.headOption match
       case None => pure((known, done, None))
       case Some(text) =>
         val dims = known.view.mapValues(_.dim).toMap
-        Program.line(text).flatMap(l => Program(Vector(l)).check(book, dims).map(_ => l)) match
+        Program.line(text).flatMap(l => Program(Vector(l)).check(book, dims).map(_ => l))
+          .flatMap(l => remembered(l, done).toLeft(l)) match
           case Left(why) => pure((known, done, Some(Left(why))))
-          case Right(l) => Program.step[R](known, l).flatMap {
+          // what is found is read before the next line is written
+          case Right(l @ Line.Find(t)) => Solve.find[R](t).map(fs =>
+            (known, (done :+ l.toString) ++ Program.found(fs), None))
+          case Right(l: (Line.Give | Line.Let | Line.Perform)) => Program.step[R](known, l).flatMap {
             case Left(why) => pure((known, done, Some(Left(s"`$l`: $why"))))
             case Right((q, _)) =>
               val said = done :+ s"$l   # ${Amount.show(q)}"

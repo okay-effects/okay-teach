@@ -30,4 +30,6 @@ Wikipedia (CC BY-SA 4.0), each formula shown with its words and its link.
 The same page reads a book or an article: a link of Wikipedia, a file or a pasted text, on the device, with no model.
 Its formulas become solvers with plain names and units, proved by the text's own numbers where it has them. A solver is
 an effect of whoever writes a program, a person or a language model: `work <- work(force = 50 N, distance = 12 m)` is
-performed, and the program goes on from the value. The language, its limits and what was measured: `specs/solvers.md`.
+performed, and the program goes on from the value. Its text is indexed beside them by
+counting, as a matrix: a question finds its passages and its solvers at once, and a value that is missing is looked for
+in the text, tables too. The language, its limits and what was measured: `specs/solvers.md`.

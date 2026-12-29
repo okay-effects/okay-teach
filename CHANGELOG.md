@@ -2,6 +2,10 @@
 
 Newest first.
 
+- 2026-12-29 — T30: a book's text as a matrix beside its solvers (specs/solvers.md §6): no model reads it. A question finds
+  its passages and its solvers (the units of what it says bring the right one first in 40 of 52, not 30); a missing value
+  is looked for in the text and its tables; `find "words"` in the language; a text with no formula is kept and searched.
+  Mended: a bare number in a unit with a power (`kg/m^3`) was refused; 1,429 кг/м³ was read as thousands.
 - 2026-12-29 — T29: a book or an article read in the page into solvers (specs/solvers.md): the language of solvers and
   plans, a solver as an effect of the language model, the reading by code alone (all 11 laws of the 35B found without
   it), four ways to use a book. The 35B given only the card: 14 of 14 questions by programs.

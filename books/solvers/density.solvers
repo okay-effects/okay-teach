@@ -1,0 +1,6 @@
+# the density article of the Russian Wikipedia, as the page reads it (one solver), names in Russian added
+solver density: how much a volume of a substance weighs
+  density: kg/m^3, the density | ru плотность
+  mass: kg, the mass | ru масса
+  volume: m^3, the volume | ru объём
+  by formula density = mass / volume

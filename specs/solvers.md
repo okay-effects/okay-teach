@@ -86,8 +86,9 @@ The big model's way (`Study`, specs/links.md) stays for what this cannot read.
 
 ## 4. Limits
 
-What becomes a solver is what a book says as formulas. Prose, opinions, proofs and rules in words are not learned, and
-the page says so. A PDF is read by `Study`, not by the page. Formulas in LaTeX are not read.
+What becomes a solver is what a book says as formulas. Prose, opinions, proofs and rules in words are not learned:
+their text is searched (§6), and nothing is concluded from it. A PDF is read by `Study`, not by the page.
+Formulas in LaTeX are not read.
 
 A law that FITS may still be misnamed, as units cannot tell everything: in a ratio they cancel, so "Ideal gas law"
 gives `p_1 / p_2` as momenta (that article writes pressure `P`, and `p` for momentum). It is why such laws are shown
@@ -113,3 +114,59 @@ were written before it was asked, but they are few and plain, and the smaller mo
 
 **In the page** (Chrome): an article in 1.2–1.7 s with its download, a file of 35 KB in 0.7 s. The taught 0.6B read
 one Russian question about a book it had never seen, rightly.
+
+## 6. The text as a matrix, beside the solvers
+
+The operator's word (2026-12-29): a book is indexed mechanically, as a matrix, not by a model; and the solvers are used
+together with the matrix. So a book has two sides (`Shelf`), and neither does the work of the other:
+
+```
+            the text                                   its formulas
+  passages × words, counted (`Index`)          solvers with values and units (`Solvers`)
+             |                                              |
+             +-- a question: its passages, each with the solvers read in it
+             +-- a question: the solvers it is about        (words + the passages they were read in + units)
+             +-- a value that is missing: what the text says it is, by the value's unit, with its sentence
+             v                                              v
+            it finds and proposes                    they compute
+```
+
+- **`Index`**: BM25 over passages of about 700 letters, words cut to their beginnings (`давление`, `давления`). A second
+  matrix, words by words (PPMI, pressed by SVD to 50 numbers), tells which words keep company in this text.
+- **The solvers of a question** (`Shelf.near`): their own words, the passages they were read in, and the units: a solver
+  that has no place for `5 kg` and `3 m/s` is not what a question with them is about. The last is what a matrix cannot
+  know and a solver does.
+- **What the text says a value is** (`Shelf.told`): amounts of the value's unit in sentences with a word of the value's.
+  A row of a table is said whole with its caption, where the unit stands: "Плотность жидкостей, кг/м³" and
+  "Бензин | 710" give 710 кг/м³. It is offered with its sentence; the person takes it or not.
+- **In the language** a search is one more operation of the same effect: `find "density of petrol"`. A model is shown the
+  headings of the text, so it knows what to look for and in which language. What comes back
+  stands under the line as remarks, the passages' sentences and the signatures of the solvers read there. A model stops
+  at it, reads, and goes on. An amount that is neither in the question nor in what was found is refused: a model's
+  memory is no source (small whole numbers pass: they may have been said in words).
+- **In the page** a question about a book is answered at once by both sides with no model; from there a solver is
+  used by hand (the question's amounts stand in their places already), or the page's model reads the question, or all of
+  it is copied for any chat. A text with no formula is kept too, to be searched. Texts are kept in the browser's cache.
+
+**Measured** (2026-12-29):
+
+| finding a passage, by its words | first | in ten |
+|---|---|---|
+| 113 questions in own words, English, three books: words as written | 20.4 % | 48.7 % |
+| the same, beginnings of words | 22.1 % | 47.8 % |
+| the same, the pressed matrix alone | 11.5 % | 23.9 % |
+| 369 halves of Russian paragraphs, five articles: words as written | 27.1 % | 60.2 % |
+| the same, beginnings of words | 29.3 % | 67.5 % |
+| the same, with half a share of the pressed matrix | 28.2 % | 65.6 % |
+
+Beginnings help Russian (+7.3 points in ten, interval 3.3 to 11.1) and leave English as it was. The pressed matrix does
+not help to find, alone or added, so it only tells related words.
+
+| the solver of a question (52 of the sealed 64, 8 solvers, four languages) | first | in three |
+|---|---|---|
+| its own words | 30 | 40 |
+| and the passages it was read in | 30 | 42 |
+| and the units of what the question says | 40 | 48 |
+
+(`Shortlist`.) The rule of units was added after the first two rows were seen; no weight was fitted. It proposes: it is
+no replacement of the taught reader, which also says which value is asked.

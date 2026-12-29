@@ -60,16 +60,18 @@ object Said:
       val over = if low.lift(n).exists(per) then plain(n + 1).map((d, k) => (s"$u/$d", n + 1 + k)) else None
       over.filter((x, _) => Units.parse(x).nonEmpty).getOrElse((u, n)) }
 
-  private def value(t: String): Option[Rational] =
+  /** `comma`: the unit is written in Cyrillic, where a comma is always of a fraction: 1,429 кг/м³ */
+  private def value(t: String, comma: Boolean): Option[Rational] =
     val joined = t.replaceAll("[ \u00a0\u202f]", "")
     // 1,200 and 1.200.000 are thousands; 0,5 and 2.50 are fractions
-    val plain = if joined.matches("[1-9]\\d{0,2}(?:,\\d{3})+(?:\\.\\d+)?") then joined.replace(",", "")
+    val plain = if !comma && joined.matches("[1-9]\\d{0,2}(?:,\\d{3})+(?:\\.\\d+)?") then joined.replace(",", "")
       else joined.replace(',', '.')
     Rational.parse(plain)
 
   def in(text: String): Vector[Said] =
-    // a figure that goes on a word is no number: "cm2", "x0"
-    val said = number.findAllMatchIn(text).toVector.filterNot(m => m.start > 0 && text(m.start - 1).isLetter)
+    // a figure that goes on a word is no number: "cm2", "x0"; nor is a power: "m^3", "10^(-21)"
+    val said = number.findAllMatchIn(text).toVector.filterNot(m => m.start > 0 &&
+      (text(m.start - 1).isLetter || text.take(m.start).stripSuffix("-").stripSuffix("(").endsWith("^")))
     said.flatMap { m =>
       val after = text.substring(m.end).takeWhile(c => c != '\n' && c != ';' && c != '?' && c != '!').take(60)
       val glued = after.headOption.exists(c => c == '-' || c == '\u00a0')
@@ -79,7 +81,9 @@ object Said:
       val open = words.indexWhere((raw, w) => raw.length > w.length && !raw.endsWith(".")) match
         case -1 => words
         case i => words.take(i + 1)
-      value(m.matched).map { v =>
-        unit(open.map(_._2)).flatMap((u, n) => Units.parse(u).map(s =>
+      val of = unit(open.map(_._2))
+      val comma = of.exists((_, n) => open.take(n).exists(_._2.exists(c => c >= 'а' && c <= 'я')))
+      value(m.matched, comma).map { v =>
+        of.flatMap((u, n) => Units.parse(u).map(s =>
           Said(s"${m.matched.trim} ${open.take(n).map(_._2).mkString(" ")}", Quantity(v * s.scale, s.dim))))
           .getOrElse(Said(m.matched.trim, Quantity(v, Dim.none))) } }.distinct

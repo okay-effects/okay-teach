@@ -2,8 +2,8 @@ package okay.teach.page
 
 import okay.business.model.{Button, Clipboard, Column, Field, Form, Part, Screen, Settings, Table, Ui}
 import okay.business.scala3.*
-import okay.calc.{Expr, Quantity, Units}
-import okay.teach.{DomainSpec, Formula, Formulas, Named}
+import okay.calc.{Dim, Expr, Quantity, Units}
+import okay.teach.{DomainSpec, Formula, Formulas, Named, Shelf}
 import okay.teach.equations.Said
 
 /** what is pressed on the first screen */
@@ -18,7 +18,7 @@ private enum Start:
  * beside the answer, and the law with the very words and the address it was read at. With no model the same is chosen
  * from a list. In a book that was read (`Books`) the same is done with its laws, and every way back leads to the book.
  */
-final class App(laws: Formulas, w: Words, inBook: Boolean = false):
+final class App(laws: Formulas, w: Words, shelf: Option[Shelf] = None):
   private type Meaning = DomainSpec.Meaning
   private final case class Find(law: Formula, asked: Named):
     def label: String = Formulas.label(law, asked, w.lang)
@@ -58,21 +58,27 @@ final class App(laws: Formulas, w: Words, inBook: Boolean = false):
           case Some(q) => asked(q, tried = true) } }
 
   /** one value of one law, the rest asked for */
-  private[page] def compute[R[_]](law: String, asked: String)(
+  private[page] def compute[R[_]](law: String, asked: String, words: String = "")(
       using In[Ui, R], In[QuestionReader, R], In[Examples, R]): Unit ! R =
     finds.find(x => x.law.name == law && x.asked.name == asked)
-      .fold(pure[Unit, R](()))(x => settle(laws.meaning(x.law, x.asked, _ => None), sure = true))
+      .fold(pure[Unit, R](()))(x => settle(laws.meaning(x.law, x.asked, _ => None), sure = true, words))
 
   /** ALL THAT CAN BE COMPUTED, chosen by hand: the page with no model, and where a question of no law here leads */
-  private def listed[R[_]](notes: Vector[Part])(using In[Ui, R], In[QuestionReader, R], In[Examples, R]): Unit ! R =
+  private def listed[R[_]](notes: Vector[Part], words: String = "")(using In[Ui, R], In[QuestionReader, R],
+      In[Examples, R]): Unit ! R =
     def id(x: Find) = Formulas.id(x.law, x.asked)
+    // those of a book that the question is about come first
+    val near = shelf.fold(Vector.empty)(_.near(words, 5)).map(_.name)
+    val finds = this.finds.sortBy(x => near.indexOf(x.law.name) match { case -1 => near.size; case i => i })
     // each row's name is its button: one press, as a list on a phone is used
     val list = Table(finds.toList)(Column.slot(w.find)(id), Column.text(w.from)(_.from)).keyedBy(id)
     show(Screen[Option[Find]](w.all)((notes :+ list)*)((finds.map(x => Button(x.label)(Option(x)).at(id(x))) :+
       Button(w.again)(None))*)).flatMap {
       case None => pure(())
-      case Some(x) => settle(laws.meaning(x.law, x.asked, _ => None), sure = true) }
+      case Some(x) => settle(laws.meaning(x.law, x.asked, _ => None), sure = true, words) }
 
+  /** what a person said, as the page writes it: m³ for m^3 */
+  private def typed(said: String): String = w.units(App.pretty(said))
   /** a value, its units in the page's letters */
   private def shown(v: Named, q: Quantity): String = w.units(App.shown(v, q))
 
@@ -91,17 +97,17 @@ final class App(laws: Formulas, w: Words, inBook: Boolean = false):
           else w.megabytes((l.done / 1048576).toLong, (l.total / 1048576).toLong)
         working[R](w.title)(Part.text(w.loading), bar(l), Part.text(step)).flatMap(_ => loading) }
     loading.flatMap(_ => working[R](w.title)(Part.text(w.reading)))
-      .flatMap(_ => QuestionReader.read[R](q, Option.when(inBook)(laws))).flatMap {
-      case Left(why) => listed(Vector(Part.warning(w.failed(why))))
-      case Right(u) => settle(u.meaning, u.sure, Option.when(tried)(q)) }
+      .flatMap(_ => QuestionReader.read[R](q, shelf.map(_ => laws))).flatMap {
+      case Left(why) => listed(Vector(Part.warning(w.failed(why))), q)
+      case Right(u) => settle(u.meaning, u.sure, q, Option.when(tried)(q)) }
 
   /** computed, or what is missing asked for first */
-  private def settle[R[_]](meaning: Meaning, sure: Boolean, tried: Option[String] = None)(
+  private def settle[R[_]](meaning: Meaning, sure: Boolean, words: String, tried: Option[String] = None)(
       using In[Ui, R], In[QuestionReader, R], In[Examples, R]): Unit ! R =
     laws.answer(meaning) match
-      case Formulas.Result.NoLaw => listed(Vector(Part.warning(w.none)))
-      case Formulas.Result.Cannot(law, why) => listed(Vector(Part.problem(w.cannot(s"${law.name}: $why"))))
-      case Formulas.Result.Missing(law, asked, vars) => missing(Find(law, asked), meaning, vars, sure, tried)
+      case Formulas.Result.NoLaw => listed(Vector(Part.warning(w.none)), words)
+      case Formulas.Result.Cannot(law, why) => listed(Vector(Part.problem(w.cannot(s"${law.name}: $why"))), words)
+      case Formulas.Result.Missing(law, asked, vars) => missing(Find(law, asked), meaning, vars, sure, words, tried)
       case Formulas.Result.Found(law, asked, value, steps, taken) =>
         val x = Find(law, asked)
         val notes = Option.when(!sure)(Part.warning(w.doubt)).toVector ++
@@ -110,7 +116,7 @@ final class App(laws: Formulas, w: Words, inBook: Boolean = false):
         def label(name: String) = law.vars.find(_.name == name).fold(name)(Formulas.label(law, _, w.lang))
         val said = meaning.toMap
         def given_(name: String) = law.vars.find(_.name == name).flatMap(v =>
-          said.get(laws.key(law, v)).filter(_ != DomainSpec.notSaid)
+          said.get(laws.key(law, v)).filter(_ != DomainSpec.notSaid).map(typed)
             .orElse(Option.when(taken.contains(v))(shown(v, Formulas.usual(v).get)))).getOrElse(label(name))
         val solved = Option.when(asked.name != law.vars.head.name)(Expr.parse(law.right).toOption).flatten
           .map(e => s"${label(law.vars.head.name)} = ${Written.expr(e, label)}").toVector
@@ -134,22 +140,33 @@ final class App(laws: Formulas, w: Words, inBook: Boolean = false):
   private def understood(x: Find, meaning: Meaning): Part =
     val said = meaning.toMap
     Part.section(w.understood)(Part.details(((w.find -> x.label) +: x.given_.flatMap(v =>
-      said.get(laws.key(x.law, v)).filter(_ != DomainSpec.notSaid).map(Formulas.label(x.law, v, w.lang) -> _)))*))
+      said.get(laws.key(x.law, v)).filter(_ != DomainSpec.notSaid)
+        .map(t => Formulas.label(x.law, v, w.lang) -> typed(t))))*))
 
-  private def missing[R[_]](x: Find, meaning: Meaning, vars: Vector[Named], sure: Boolean,
+  private def missing[R[_]](x: Find, meaning: Meaning, vars: Vector[Named], sure: Boolean, words: String,
       tried: Option[String])(
       using In[Ui, R], In[QuestionReader, R], In[Examples, R]): Unit ! R =
+    // what the book itself says a value is, for the person to take or not
+    val says = shelf.toVector.flatMap(s => vars.flatMap(v => s.told(v, words, 3).map(t =>
+      Part.text(s"${Formulas.label(x.law, v, w.lang)}: ${typed(t.amount.words)} — «${t.sentence}»"))))
+    val told = Option.when(says.nonEmpty)(Part.section(w.bookSays)(says*))
     // each field checked alone: what was written well stays when another is refused
+    // an amount of the question stands in its place already, where there is one place for it
+    val amounts = if shelf.isEmpty then Vector.empty else Said.in(words)
+    def dim(v: Named) = Units.parse(v.unit).map(_.dim)
+    def said(v: Named) = amounts.filter(a => dim(v).contains(a.quantity.dim)) match
+      case Vector(one) if one.quantity.dim != Dim.none && vars.count(dim(_) == dim(v)) == 1 => one.words
+      case _ => ""
     val f = Form.list(vars.toList.map(v =>
-      Field.text(s"${Formulas.label(x.law, v, w.lang)}, ${w.units(App.pretty(v.unit))}")
+      Field.text(s"${Formulas.label(x.law, v, w.lang)}, ${w.units(App.pretty(v.unit))}").initially(said(v))
       .check(w.badValue)(App.value(v, _).nonEmpty)))
     show(Screen[Option[List[String]]](w.needed)((Option.when(!sure)(Part.warning(w.doubt)).toVector ++
-      Vector(understood(x, meaning), Part.text(w.neededLead), f))*)(
+      Vector(understood(x, meaning), Part.text(w.neededLead), f) ++ told)*)(
       Button.submit(w.compute, f)(Some(_)), Button(w.again)(None))).flatMap {
       case None => pure(())
       case Some(ts) =>
         val now = vars.zip(ts).flatMap((v, t) => App.value(v, t).map(laws.key(x.law, v) -> _)).toMap
-        settle(meaning.map((k, v) => k -> now.getOrElse(k, v)), sure = true, tried) }
+        settle(meaning.map((k, v) => k -> now.getOrElse(k, v)), sure = true, words, tried) }
 
 object App:
   /** where a law was read: a link where it is one, else what the text is called */

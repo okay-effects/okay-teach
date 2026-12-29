@@ -16,10 +16,13 @@ enum Line:
   case Perform(name: String, solver: String, args: Vector[(String, Arg)])
   case Let(name: String, expr: Expr, words: String)
   case Give(expr: Expr, words: String)
+  /** the text of the book searched: no value, but what to go on with */
+  case Find(text: String)
   override def toString: String = this match
     case Perform(n, s, as) => s"$n <- $s(${as.map((k, a) => s"$k = $a").mkString(", ")})"
     case Let(n, _, w) => s"$n = $w"
     case Give(_, w) => s"give $w"
+    case Find(t) => s"find \"$t\""
 
 /** A PROGRAM OVER SOLVERS: lines run in turn, each performing one or computing from what is known */
 final case class Program(lines: Vector[Line]):
@@ -32,11 +35,13 @@ final case class Program(lines: Vector[Line]):
   def check(book: Solvers, known: Map[String, Dim] = Map.empty): Either[String, Option[Dim]] =
     lines.foldLeft[Either[String, (Map[String, Dim], Option[Dim])]](Right((known, None))) { (acc, l) =>
       acc.flatMap { (ds, gives) =>
+        def dim(l: Give | Let | Perform) = Program.dim(book, ds, l).left.map(w => s"`$l`: $w")
         if gives.nonEmpty then Left(s"`$l` stands after `give`, which ends a program")
-        else Program.dim(book, ds, l).left.map(w => s"`$l`: $w").map(d => l match
-          case Give(_, _) => (ds, Some(d))
-          case Let(n, _, _) => (ds + (n -> d), None)
-          case Perform(n, _, _) => (ds + (n -> d), None)) } }.map(_._2)
+        else l match
+          case l: Give => dim(l).map(d => (ds, Some(d)))
+          case l: Let => dim(l).map(d => (ds + (l.name -> d), None))
+          case l: Perform => dim(l).map(d => (ds + (l.name -> d), None))
+          case Find(_) => Right((ds, None)) } }.map(_._2)
 
   /** the value it gives, if it does, and each line with what it came to */
   def run[R[_]](known: Map[String, Quantity])(using In[Solve, R])
@@ -44,19 +49,27 @@ final case class Program(lines: Vector[Line]):
     type Now = Either[String, (Map[String, Quantity], Option[Quantity], Vector[String])]
     lines.foldLeft(pure[Now, R](Right((known, None, Vector.empty)))) { (acc, l) => acc.flatMap {
       case Left(why) => pure(Left(why))
-      case Right((now, _, how)) => Program.step[R](now, l).map(_.left.map(w => s"`$l`: $w").map { (q, inside) =>
-        val said = how ++ inside.map("  " + _) :+ s"$l   # ${Amount.show(q)}"
-        l match
-          case Give(_, _) => (now, Some(q), said)
-          case Let(n, _, _) => (now + (n -> q), None, said)
-          case Perform(n, _, _) => (now + (n -> q), None, said) })
+      case Right((now, _, how)) => l match
+        case Find(t) => Solve.find[R](t).map(fs => Right((now, None, (how :+ l.toString) ++ Program.found(fs))))
+        case l: (Give | Let | Perform) => Program.step[R](now, l).map(_.left.map(w => s"`$l`: $w").map { (q, inside) =>
+          val said = how ++ inside.map("  " + _) :+ s"$l   # ${Amount.show(q)}"
+          l match
+            case Give(_, _) => (now, Some(q), said)
+            case Let(n, _, _) => (now + (n -> q), None, said)
+            case Perform(n, _, _) => (now + (n -> q), None, said) })
     } }.map(_.map((_, gives, how) => (gives, how)))
 
 object Program:
   import Line.*
 
+  /** what was found, as remarks under its line */
+  def found(fs: Vector[Found]): Vector[String] =
+    if fs.isEmpty then Vector("# the text says nothing of it")
+    else fs.flatMap(f => s"# ${if f.heading.isEmpty then "" else s"${f.heading}: "}${f.sentence}" +:
+      f.solvers.map(s => s"#   ${s.signature}"))
+
   /** one line's value, and how it was reached inside */
-  def step[R[_]](now: Map[String, Quantity], l: Line)(using In[Solve, R])
+  def step[R[_]](now: Map[String, Quantity], l: Give | Let | Perform)(using In[Solve, R])
       : Either[String, (Quantity, Vector[String])] ! R =
     def value(e: Expr): Either[String, Quantity] =
       for d <- Expr.dim(e, now.view.mapValues(_.dim).toMap); v <- Expr.eval(e, now.view.mapValues(_.value).toMap)
@@ -77,7 +90,8 @@ object Program:
           case Left(why) => pure(Left(why))
           case Right(as) => Solve.call[R](solver, as).map(_.map(s => (s.value, s.how))) }
 
-  private def dim(book: Solvers, known: Map[String, Dim], l: Line): Either[String, Dim] = l match
+  private def dim(book: Solvers, known: Map[String, Dim], l: Give | Let | Perform)
+      : Either[String, Dim] = l match
     case Give(e, _) => Expr.dim(e, known)
     case Let(_, e, _) => Expr.dim(e, known)
     case Perform(_, solver, args) =>
@@ -112,6 +126,7 @@ object Program:
 
   private val name = "[A-Za-z_][A-Za-z0-9_]*"
   private val performs = s"""($name)\\s*(?:<-|←)\\s*($name)\\s*\\((.*)\\)""".r
+  private val find = "find\\s+[\"“«](.+)[\"”»]".r
   private val let = s"""($name)\\s*=\\s*(.+)""".r
 
   private def args(text: String): Either[String, Vector[(String, Arg)]] =
@@ -128,8 +143,10 @@ object Program:
   def line(text: String): Either[String, Line] = (text.trim match
     case performs(n, s, as) => args(as).map(Perform(n, s, _))
     case t if t.startsWith("give ") => expr(t.drop(5)).map(Give(_, t.drop(5).trim))
+    case find(t) => Right(Find(t.filter(_ != '"').trim))
     case let(n, e) => expr(e).map(Let(n, _, e.trim))
-    case _ => Left("one of `name <- solver(value = ...)`, `name = expression`, `give expression` was expected"))
+    case _ => Left("one of `name <- solver(value = ...)`, `name = expression`, `give expression`, " +
+      "`find \"words\"` was expected"))
     .left.map(w => s"`${text.trim}`: $w")
 
   /** what stands after `#` is a remark; empty lines and a fence of ``` say nothing */

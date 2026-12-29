@@ -7,6 +7,7 @@ import okay.teach.{Formula, Formulas, Html, Named, Place}
 class AppSuite extends munit.FunSuite:
   type Page[X] = (Ui + QuestionReader + Examples + Library + Settings + Clipboard)[X]
   private val kept = scala.collection.mutable.Map.empty[String, String]
+  private val texts = scala.collection.mutable.Map.empty[String, String]
   private val copied = scala.collection.mutable.Buffer.empty[String]
   private var fetched: String => Either[String, String] = _ => Left("no network")
   private val speed = Named("speed", "the speed", "m/s", Map("ru" -> "скорость"))
@@ -16,11 +17,11 @@ class AppSuite extends munit.FunSuite:
   private var examples: Either[String, Vector[String]] = Right(Vector("36 km in 2 h, how fast?", "Why?"))
   private def play(lang: String, read: String => Either[String, Understood])(acts: Act*) =
     Play(steps(QuestionReader.by(read)(Examples.by(examples)(Library.by(fetched, h => Html.Element("body", Map.empty,
-      Vector(Html.Text(h.replaceAll("<[^>]*>", "")))))(keptIn(kept)(copiedTo(copied)(
+      Vector(Html.Text(h.replaceAll("<[^>]*>", "")))), texts)(keptIn(kept)(copiedTo(copied)(
       App(laws, Words(lang)).main[Page])))))), acts*)
   private def meant(vs: (String, String)*) = Right(Understood(vs.toVector, sure = true))
 
-  override def beforeEach(context: BeforeEach): Unit = { kept.clear(); copied.clear() }
+  override def beforeEach(context: BeforeEach): Unit = { kept.clear(); texts.clear(); copied.clear() }
   private val article = "Work\nWork is W = F d, where F is the force and d is the distance.\n" +
     "A force of 20 N over a distance of 5 m does 100 J of work."
   private val learn = Vector(Act.press("Read a book or an article"), Act.press("Read", w("en").text -> article))
@@ -51,7 +52,7 @@ class AppSuite extends munit.FunSuite:
 
   test("a question in own words about the book: always to be checked"):
     val p = play("en", _ => meant("find" -> "work/work", "force" -> "20 N", "distance" -> "5 m"))(
-      (learn :+ Act.press("Ask", "Your question" -> "20 N over 5 m, the work?"))*)
+      (learn ++ Vector(Act.press("Ask", "Your question" -> "20 N over 5 m, the work?"), Act.press(w("en").readIt)))*)
     assertEquals(p.at.map(_.title), Some("work: 100 J"), p.toString)
     assert(p.at.get.parts.toString.contains("not sure"))
 
@@ -63,6 +64,46 @@ class AppSuite extends munit.FunSuite:
     val asked = play("en", nobody)((run("x <- work(force = ask, distance = 5 m)\ngive x") :+
       Act.press("Compute", "force, N" -> "3"))*)
     assert(asked.at.get.parts.toString.contains("Answer: 15 J"), asked.toString)
+
+  private val find = learn :+ Act.press("Ask", "Your question" -> "a force of 20 N")
+  test("a question finds the passages of the text and the solvers it is about, which then compute"):
+    val p = play("en", nobody)(find*)
+    assertEquals(p.at.map(_.title), Some("a force of 20 N"), p.toString)
+    val parts = seen(p.at.get.parts)
+    assert(parts.contains("«A force of 20 N over a distance of 5 m does 100 J of work.»"), parts)
+    assert(parts.contains("force, distance | work"), parts)
+    // what is missing is looked for in the text as well
+    val hand = play("en", nobody)((find ++ Vector(Act.press("work"), Act.press("work")))*)
+    assert(seen(hand.at.get.parts).contains("distance: 5 m"), hand.toString)
+    // the 20 N of the question stands in its place already
+    val done = play("en", nobody)((find ++ Vector(Act.press("work"), Act.press("work"),
+      Act.press("Compute", "distance, m" -> "5")))*)
+    assertEquals(done.at.map(_.title), Some("work: 100 J"), done.toString)
+    play("en", nobody)((find ++ Vector(Act.press(w("en").forModel), Act.press("Copy")))*)
+    assert(copied.last.contains("work(work: J") && copied.last.contains("does 100 J") &&
+      copied.last.endsWith("a force of 20 N"), copied.toString)
+
+  test("the text is kept beside its solvers and goes with them; a book kept without one still opens"):
+    play("en", nobody)(learn*)
+    assertEquals(texts.size, 1)
+    assertEquals(play("en", nobody)(Act.press("Work"), Act.press("Ask", "Your question" -> "force"))
+      .at.map(_.title), Some("force"))
+    val text = texts.toMap
+    texts.clear()
+    val old = play("en", nobody)(Act.press("Work"))
+    assertEquals(old.at.map(_.title), Some("Work"))
+    // with no text to search the question goes to the model at once
+    assert(play("en", nobody)(Act.press("Work"), Act.press("Ask", "Your question" -> "force")).at.get.parts.toString
+      .contains("no GPU"))
+    texts ++= text
+    play("en", nobody)(Act.press("Work"), Act.press(w("en").remove))
+    assertEquals(texts.size, 0)
+
+  test("a program searches the text of the book"):
+    val p = play("en", nobody)((learn ++ Vector(Act.press(w("en").program), Act.press("Run", w("en").program ->
+      "find \"force of 20 N\"\nx <- work(force = 20 N, distance = 5 m)\ngive x")))*)
+    assert(p.at.get.parts.toString.contains("does 100 J") && p.at.get.parts.toString.contains("Answer: 100 J"),
+      p.toString)
 
   test("the card for a language model, copied"):
     play("en", nobody)((learn ++ Vector(Act.press(w("en").forModel), Act.press("Copy")))*)
@@ -86,7 +127,8 @@ class AppSuite extends munit.FunSuite:
   test("a text with no formula, and a book in the language itself, sound or not"):
     def of(text: String) = play("en", nobody)(Act.press("Read a book or an article"),
       Act.press("Read", w("en").text -> text)).at.get
-    assert(of("Kant was born in Königsberg.").parts.toString.contains("no formula"))
+    assert(of("Kant was born in Königsberg.").parts.toString.contains(w("en").onlyText))
+    assert(of("...").parts.toString.contains("no formula"))
     val solver = "solver speed: how fast\n  v: m/s, the speed\n  d: m, the way\n  t: s, the time\n  by formula v = "
     assertEquals(of(solver + "d / t").title, "speed")
     assert(of(solver + "d * t").parts.toString.contains("not in the language"))
@@ -110,7 +152,8 @@ class AppSuite extends munit.FunSuite:
 
   test("a question on several lines is read as one"):
     var seen = ""
-    play("en", q => { seen = q; meant("find" -> "none") })(Act.press("Ask", "Your question" -> " 36 km\nin 2 h,\n\nhow fast? "))
+    play("en", q => { seen = q; meant("find" -> "none") })(
+      Act.press("Ask", "Your question" -> " 36 km\nin 2 h,\n\nhow fast? "))
     assertEquals(seen, "36 km in 2 h, how fast?")
 
   test("no model: the same chosen from the list; a question of no law says so"):

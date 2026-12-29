@@ -18,6 +18,13 @@ class SaidSuite extends munit.FunSuite:
     is("pressing 500N on 20 cm2", "500 N", "20 cm^2")
     is("a 1,200-kg car, 20 m/s.", "1200 kg", "20 m/s")
 
+  test("a power is no number; a comma before a unit in Cyrillic is of a fraction"):
+    assertEquals(Said.in("710 kg/m^3").map(_.words), Vector("710 kg/m^3"))
+    assertEquals(Said.in("2 м^3").map(_.words), Vector("2 м^3"))
+    assertEquals(Said.in("about 10^(-21) m").map(_.words), Vector("10"))
+    assertEquals(Said.in("1,429 кг/м³").map(_.quantity.value), okay.calc.Rational.parse("1.429").toVector)
+    assertEquals(Said.in("1,429 kg").map(_.quantity.value), okay.calc.Rational.parse("1429").toVector)
+
   test("the words are the text's own; a unit does not go past a comma; no unit is a plain number"):
     assertEquals(said("30 kg, 5 m/s"), Vector("30 kg", "5 m/s"))
     assertEquals(said("3 metres tall"), Vector("3 metres"))

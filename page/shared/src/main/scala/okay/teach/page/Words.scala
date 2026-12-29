@@ -106,6 +106,35 @@ final class Words(val lang: String):
     s"$title: żaden wzór nie stał się rozwiązywaczem.", s"$title: ни одна формула не стала решателем.",
     s"$title: жодна формула не стала розв’язувачем.")
   def solvers(n: Int) = t(s"Solvers: $n", s"Rozwiązywacze: $n", s"Решателей: $n", s"Розв’язувачів: $n")
+  // a book by its text
+  val readIt = t("Let the model read the question and compute", "Niech model przeczyta pytanie i policzy",
+    "Пусть модель прочитает вопрос и посчитает", "Хай модель прочитає питання й порахує")
+  val about = t("Solvers near this question", "Rozwiązywacze bliskie pytaniu", "Решатели, близкие к вопросу",
+    "Розв’язувачі, близькі до питання")
+  val passage = t("A passage of the text", "Fragment tekstu", "Место в тексте", "Місце в тексті")
+  val whole = t("The whole passage", "Cały fragment", "Весь отрывок", "Увесь уривок")
+  def related(ws: String) = t(s"Words that stand beside these in the text: $ws",
+    s"Słowa, które w tekście stoją obok: $ws", s"Слова, которые в тексте стоят рядом: $ws",
+    s"Слова, які в тексті стоять поруч: $ws")
+  val notFound = t("The text has none of these words. Try others.", "W tekście nie ma tych słów. Spróbuj innych.",
+    "В тексте нет этих слов. Попробуйте другие.", "У тексті немає цих слів. Спробуйте інші.")
+  val onlyText = t("There is no formula here that became a solver, but the text can be searched.",
+    "Żaden wzór nie stał się tu rozwiązywaczem, ale tekst można przeszukiwać.",
+    "Здесь ни одна формула не стала решателем, но по тексту можно искать.",
+    "Тут жодна формула не стала розв’язувачем, але в тексті можна шукати.")
+  val notKept = t("This device did not let the page keep the text: only its solvers are kept.",
+    "Urządzenie nie pozwoliło zachować tekstu: zachowano tylko rozwiązywacze.",
+    "Устройство не дало странице сохранить текст: сохранены только решатели.",
+    "Пристрій не дав сторінці зберегти текст: збережено лише розв’язувачі.")
+  val bookSays = t("The text says", "W tekście jest", "В тексте сказано", "У тексті сказано")
+  val forModelFound = t("Your question with the solvers and the passages found for it. Paste it into a chat with any " +
+    "language model; if it answers with a program, “Write a program” runs it.",
+    "Twoje pytanie z rozwiązywaczami i fragmentami, które do niego pasują. Wklej to do rozmowy z dowolnym modelem " +
+      "językowym; jeśli odpowie programem, uruchomi go „Napisz program”.",
+    "Ваш вопрос вместе с найденными для него решателями и отрывками. Вставьте это в чат с любой языковой моделью; " +
+      "если она ответит программой, её выполнит «Написать программу».",
+    "Ваше питання разом зі знайденими для нього розв’язувачами й уривками. Вставте це в чат із будь-якою мовною " +
+      "моделлю; якщо вона відповість програмою, її виконає «Написати програму».")
   val solver = t("Solver", "Rozwiązywacz", "Решатель", "Розв’язувач")
   val checked = t("Checked", "Sprawdzenie", "Проверка", "Перевірка")
   val proved = t("by the text's own numbers", "liczbami z tekstu", "числами самого текста", "числами самого тексту")

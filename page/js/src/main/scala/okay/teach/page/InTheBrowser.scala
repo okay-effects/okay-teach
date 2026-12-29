@@ -45,7 +45,20 @@ object InTheBrowser:
           .recover { case e => Left(Option(e.getMessage).getOrElse(e.toString).take(200)) }
         Async.fromFuture[Either[String, String], Rest](got).flatMap(k)
       case Library.Parse(html) => k(tree(new dom.DOMParser().parseFromString(html, dom.MIMEType.`text/html`)
-        .documentElement).getOrElse(Html.Text("")))))
+        .documentElement).getOrElse(Html.Text("")))
+      case Library.Put(id, text) =>
+        val put = texts.flatMap(c => if text.isEmpty then c.delete(at(id)).toFuture.map(_ => true)
+          else c.put(at(id), new dom.Response(text)).toFuture.map(_ => true)).recover { case _ => false }
+        Async.fromFuture[Boolean, Rest](put).flatMap(k)
+      case Library.Get(id) =>
+        val got = texts.flatMap(_.`match`(at(id)).toFuture).flatMap(r =>
+          r.toOption.fold(Future.successful(Option.empty[String]))(_.text().toFuture.map(Option(_))))
+          .recover { case _ => None }
+        Async.fromFuture[Option[String], Rest](got).flatMap(k)))
+  /** the texts of the books read, on the device; there is no such place where the page is not served by https */
+  private def texts: Future[dom.Cache] =
+    Future(dom.window.caches.get).flatMap(_.open("okay-teach-texts").toFuture)
+  private def at(id: String) = s"./text/$id"
   private def tree(n: dom.Node): Option[Html] = n match
     case t: dom.Text => Some(Html.Text(t.data))
     case e: dom.Element => Some(Html.Element(e.nodeName.toLowerCase.split(':').last,
