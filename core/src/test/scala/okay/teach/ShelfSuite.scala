@@ -82,6 +82,18 @@ class ShelfSuite extends munit.FunSuite:
     assert(asked(1).contains("7800") , asked.toString)
     assert(done.lines.exists(l => l.startsWith("#") && l.contains("7870 kg/m^3")), done.lines.toString)
 
+  test("a found amount may be written in other units; a search is not repeated"):
+    type Both[X] = (Llm + Solve)[X]
+    var asked = Vector.empty[String]
+    val wood = Shelf(book, text :+ ("Wood" -> "The density of balsa is 0.15 g/cm^3."))
+    val replies = Iterator("find \"balsa\"", "find \"balsa\"",
+      "m <- density(density = 150 kg/m^3, volume = 2 m^3)\ngive m")
+    val done = run(Solve.by[Solve, Pure, ModelProgram.Performed](book, _ => pure(None), wood.find(_, 2))(
+      Llm.fake[Both, Solve, ModelProgram.Performed] { t => asked :+= t; replies.next() }(
+        ModelProgram.solve[Both](book, "How heavy are 2 m^3 of balsa?", contents = wood.contents))))
+    assertEquals(done.answer.map(Amount.show), Right("300 kg"))
+    assert(asked(2).contains("searched already"), asked.toString)
+
   test("words of one company, and texts of any size"):
     val pages = Vector.tabulate(40)(i => "" -> (if i % 2 == 0 then "the anode meets the cathode in a cell"
       else "the king rules a kingdom from his throne"))

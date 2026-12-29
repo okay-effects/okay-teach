@@ -4,6 +4,7 @@ import okay.calc.Quantity
 import okay.effects.json.Json
 import okay.llm.{Ask, Llm, Sampling}
 import okay.scala3.*
+import okay.teach.equations.Said
 
 /**
  * A LANGUAGE MODEL AS THE PROGRAM (specs/solvers.md §1): it writes lines, each solver it names is performed, the
@@ -61,9 +62,11 @@ object ModelProgram:
   final case class Performed(answer: Either[String, Quantity], lines: Vector[String], asked: Int)
 
   /** `contents`: what the book's text speaks of, if it can be searched; `shown`: the solvers put on
-   * the card, those of a large book that the question is about (`Shelf.near`); every solver of `book` can be performed */
+   * the card, those of a large book that the question is about (`Shelf.near`); every solver of `book` can be
+   * performed */
   def solve[R[_]](book: Solvers, question: String, rounds: Int = 4,
-      contents: Vector[String] = Vector.empty, shown: Option[Solvers] = None)(using In[Llm, R], In[Solve, R]): Performed ! R =
+      contents: Vector[String] = Vector.empty, shown: Option[Solvers] = None)(
+      using In[Llm, R], In[Solve, R]): Performed ! R =
     val system = card(shown.getOrElse(book), contents) + "\n\nReply with the program's lines alone. " +
       "If no solver here can answer, reply: none"
     def go(known: Map[String, Quantity], done: Vector[String], why: String, n: Int): Performed ! R =
@@ -87,14 +90,20 @@ object ModelProgram:
      * found or in what was computed; small whole numbers may have been said in words */
     def remembered(l: Line, done: Vector[String]): Option[String] =
       val said = (question +: done).flatMap(numbers).toSet
+      // the same amount in other units is the same: 0,15 г/см³ is 150 kg/m^3
+      def amounts(t: String) = Said.in(t).map(_.quantity).filterNot(_.dim.isNone)
+      lazy val worth = (question +: done).flatMap(amounts).toSet
       val written = l match
         case Line.Perform(_, _, as) => as.collect { case (_, Arg.Of(_, w)) => w }
         case Line.Let(_, _, w) => Vector(w)
         case Line.Give(_, w) => Vector(w)
         case Line.Find(_) => Vector.empty
-      Option.when(contents.nonEmpty)(written).toVector.flatten.flatMap(withUnit.findAllMatchIn(_).map(_.group(1)))
+      Option.when(contents.nonEmpty)(written).toVector.flatten
+        .filterNot(w => amounts(w).nonEmpty && amounts(w).forall(worth))
+        .flatMap(withUnit.findAllMatchIn(_).map(_.group(1)))
         .find(n => { val x = number(n); !said(x) && !(BigDecimal(x).isWhole && BigDecimal(x) <= 12) })
-        .map(n => s"`$l`: neither the question nor the text found says $n: search the text for it")
+        .map(n => s"`$l`: neither the question nor the text found says $n: " +
+          "search the text for it")
 
     /** line by line, each performed before the next is looked at, until one gives or is refused */
     def lines(ls: Vector[String], known: Map[String, Quantity], done: Vector[String])
@@ -106,6 +115,9 @@ object ModelProgram:
           .flatMap(l => remembered(l, done).toLeft(l)) match
           case Left(why) => pure((known, done, Some(Left(why))))
           // what is found is read before the next line is written
+          case Right(l: Line.Find) if done.contains(l.toString) =>
+            pure((known, done, Some(Left(s"`$l` was searched already: what it found stands under it; " +
+              "use it, or other words"))))
           case Right(l @ Line.Find(t)) => Solve.find[R](t).map(fs =>
             (known, (done :+ l.toString) ++ Program.found(fs), None))
           case Right(l: (Line.Give | Line.Let | Line.Perform)) => Program.step[R](known, l).flatMap {
