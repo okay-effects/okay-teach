@@ -1,7 +1,7 @@
 package okay.teach.page
 
 import okay.calc.{Expr, Rational}
-import okay.teach.Place
+import okay.teach.{FormulaText, Place}
 
 /** FORMULAS AS PEOPLE WRITE THEM: a law in the words of the page's language (½ · mass · velocity²), and a page's own
  * line in usual notation. The very words a law was judged by stay in `laws.json`; here is only how they are shown. */
@@ -57,21 +57,9 @@ object Written:
   private val index = "_([A-Za-z0-9]+)".r
   private val ratio = """\(([^()]*)\)/\(([^()]*)\)""".r
 
-  /** a letter of a mathematical alphabet (𝐅, 𝒗) as the plain one: Unicode has them in a row, A–Z and a–z of each */
-  private def plain(s: String): String =
-    val out = StringBuilder()
-    var i = 0
-    while i < s.length do
-      val c = s.codePointAt(i); val n = Character.charCount(c)
-      val at = (c - 0x1d400) % 52
-      out ++= (if c < 0x1d400 || c >= 0x1d6a4 then s.substring(i, i + n)
-        else (if at < 26 then 'A' + at else 'a' + at - 26).toChar.toString)
-      i += n
-    out.toString
-
   /** a line as read from a page, in usual notation; none where what was read is no longer plain to a person */
   def line(words: String): Option[String] =
-    var s = plain(words).replace("⋅", "·").replaceAll("\\s+", " ").replaceAll("\\s*\\.\\s*$", "").trim
+    var s = FormulaText.plain(words).replace("⋅", "·").replaceAll("\\s+", " ").replaceAll("\\s*\\.\\s*$", "").trim
     s = """\^\(?(\d)\)?""".r.replaceAllIn(s, m => raised(m.group(1).head - '0').toString)
     s = s.replace("Δ ", "Δ").replace("( ", "(").replace(" )", ")").replace("(1)/(2)", "½")
     s = ratio.replaceAllIn(s, m =>
