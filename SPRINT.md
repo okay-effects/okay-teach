@@ -10,6 +10,20 @@ The queue, in order. `[~]` in progress, `[x]` done (with its outcome), `[ ]` nex
 | T7 the-teacher-taught | next | traces of 6 lessons, the 35B as teacher (T5), then a local model trained on the good steps |
 | T9 teaching-skill | in progress | the whole process as a skill any model can follow: a domain as a JSON spec in the command, SKILL.md, then MCP tools |
 
+## T30 — rules-and-claims: a book's words read by a model into solvers  `[~]`
+
+- **What** (the operator, 2026-12-29): only formulas are learned; rules and reasoning said in words are not. Add a
+  reading of the book by a model into the same compact form: an index of what it says, executable where it can be.
+- **Design**: `specs/solvers.md` §6. Two kinds of handler: `by rules` (the first rule whose condition holds; a value may
+  be a word) and `by text` (a claim with its quote). Reasoning is the chain: a value a rule lacks is given by the solver
+  of its name, else asked of the person. The model writes the language; code believes a solver only for its quote,
+  letter for letter, its numbers in the quote, and a second reading of the text alone that agrees case by case.
+- **Steps**: (1) values that are words, the two kinds, the chain, laws; (2) the reading (`ReadBook`) as a program over one
+  operation, "ask a model"; (3) `ReadBook` from the command line with the 35B on texts whose terms allow it, questions
+  written before the reading; (4) the page: search in a book, rules used by hand, a model at an address the person
+  gives, or any chat carried by hand; (5) played, published.
+- **Resume**: the gateway is shared (`/admin/status`); it refuses other sites' pages by design: not to be got round.
+
 ## T29 — read-a-book: a book read in the page into solvers  `[x]`
 
 - **Outcome** (2026-12-29): all five steps done; numbers and limits in `specs/solvers.md` §4–5. What was left out is in
