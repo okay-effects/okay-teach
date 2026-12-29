@@ -11,8 +11,9 @@ enum Token:
   def text: String
 
 /**
- * FORMULAS IN A TEXT, found and read by code (specs/solvers.md §3): `E_k = (1)/(2) m v^(2)`, `p = ρgh`, "speed = distance
- * / time". What a letter means is not asked here: a formula comes out over the text's own letters and words.
+ * FORMULAS IN A TEXT, found and read by code (specs/solvers.md §3): `E_k = (1)/(2) m v^(2)`, `p = ρgh`,
+ * "speed = distance / time". What a letter means is not asked here: a formula comes out over the text's own letters
+ * and words.
  */
 object FormulaText:
   import Token.*
@@ -79,7 +80,8 @@ object FormulaText:
 
   /** words that end a formula said in words */
   private val ends = Set("where", "and", "with", "if", "is", "are", "when", "for", "or", "which", "that", "then", "so",
-    "gdzie", "i", "oraz", "где", "и", "де", "та", "або", "или", "lub", "because", "since", "but", "as", "in", "on", "at",
+    "gdzie", "i", "oraz", "где", "и", "де", "та", "або", "или", "lub", "because", "since", "but", "as", "in", "on",
+    "at",
     "by", "we", "this", "it", "can")
   private val articles = Set("the", "a", "an", "its")
   private val roots = Set("sqrt", "√")
@@ -90,7 +92,8 @@ object FormulaText:
   /** a name in words as one key: "change in velocity" */
   private def phrase(ts: Vector[Token], from: Int): Option[(String, Int)] =
     var i = from
-    while ts.lift(i).exists { case Word(w) => articles(w.toLowerCase); case Letter("a") => true; case _ => false } do i += 1
+    while ts.lift(i).exists { case Word(w) => articles(w.toLowerCase); case Letter("a") => true; case _ => false } do
+      i += 1
     val start = i
     def word(k: Int) = ts.lift(k).collect { case Word(w) => w }
     // a quantity that is known ends its name: "distance travelled by the car"
@@ -98,7 +101,8 @@ object FormulaText:
     Lexicon.at(k => word(i + qualified + k)) match
       case Some((_, n)) => Some((ts.slice(start, i + qualified + n).map(_.text).mkString(" "), i + qualified + n))
       case None =>
-        while word(i).exists(w => i - start < 4 && (!ends(w.toLowerCase) || i > start && w.toLowerCase == "in")) do i += 1
+        while word(i).exists(w => i - start < 4 && (!ends(w.toLowerCase) || i > start && w.toLowerCase == "in")) do
+          i += 1
         Option.when(i > start)((ts.slice(start, i).map(_.text).mkString(" "), i))
 
   /** the expression that begins at `from`, and where it ends; none where what stands there is no whole expression */

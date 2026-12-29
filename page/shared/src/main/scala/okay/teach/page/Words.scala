@@ -99,7 +99,8 @@ final class Words(val lang: String):
       "скопируйте текст и вставьте.",
     s"Посилання не вдалося прочитати з цієї сторінки ($why). Більшість сайтів цього не дозволяють: відкрийте " +
       "статтю, скопіюйте текст і вставте.")
-  def badBook(why: String) = t(s"This is not in the language of solvers: $why", s"To nie jest język rozwiązywaczy: $why",
+  def badBook(why: String) = t(s"This is not in the language of solvers: $why",
+    s"To nie jest język rozwiązywaczy: $why",
     s"Это не язык решателей: $why", s"Це не мова розв’язувачів: $why")
   def noLaws(title: String) = t(s"$title: no formula here became a solver.",
     s"$title: żaden wzór nie stał się rozwiązywaczem.", s"$title: ни одна формула не стала решателем.",
@@ -113,7 +114,8 @@ final class Words(val lang: String):
   val fitsLead = t("Only the units of this formula were checked. What its letters mean was taken from the text by a " +
     "program: compare it with the words below.",
     "Sprawdzono tylko jednostki tego wzoru. Znaczenie liter odczytał z tekstu program: porównaj je ze słowami poniżej.",
-    "У этой формулы проверены только единицы. Что значат её буквы, взяла из текста программа: сверьте с выдержкой ниже.",
+    "У этой формулы проверены только единицы. Что значат её буквы, взяла из текста программа: сверьте с выдержкой " +
+      "ниже.",
     "У цій формулі перевірено лише одиниці. Що означають її літери, взяла з тексту програма: звірте з уривком нижче.")
   def provedBy(words: String) = t(s"It gives the text's own numbers: $words", s"Daje liczby z tekstu: $words",
     s"Даёт числа самого текста: $words", s"Дає числа самого тексту: $words")
@@ -129,15 +131,15 @@ final class Words(val lang: String):
     "`ask` for a value to be asked of you.",
     "Każda linia wywołuje rozwiązywacz i nazywa jego odpowiedź; pomiń wartość, której szukasz. `ask` oznacza, że " +
       "strona o nią zapyta.",
-    "Каждая строка вызывает решатель и даёт имя его ответу; пропустите величину, которую ищете. Вместо значения можно " +
-      "написать `ask`: тогда страница спросит его у вас.",
+    "Каждая строка вызывает решатель и даёт имя его ответу; пропустите величину, которую ищете. Вместо значения " +
+      "можно написать `ask`: тогда страница спросит его у вас.",
     "Кожен рядок викликає розв’язувач і дає ім’я його відповіді; пропустіть величину, яку шукаєте. Замість значення " +
       "можна написати `ask`: тоді сторінка запитає його у вас.")
   val run = t("Run", "Uruchom", "Выполнить", "Виконати")
   val answer = t("Answer", "Odpowiedź", "Ответ", "Відповідь")
   val forModel = t("For a language model", "Dla modelu językowego", "Для языковой модели", "Для мовної моделі")
-  val forModelLead = t("Paste this into a chat with any language model, then your question: it answers with a program, " +
-    "and “Write a program” here runs it.",
+  val forModelLead = t("Paste this into a chat with any language model, then your question: it answers with a " +
+    "program, and “Write a program” here runs it.",
     "Wklej to do rozmowy z dowolnym modelem językowym, a potem pytanie: odpowie programem, który uruchomisz tutaj " +
       "przez „Napisz program”.",
     "Вставьте это в чат с любой языковой моделью, а за ним свой вопрос: она ответит программой, а выполнит её " +

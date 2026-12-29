@@ -10,7 +10,10 @@ The queue, in order. `[~]` in progress, `[x]` done (with its outcome), `[ ]` nex
 | T7 the-teacher-taught | next | traces of 6 lessons, the 35B as teacher (T5), then a local model trained on the good steps |
 | T9 teaching-skill | in progress | the whole process as a skill any model can follow: a domain as a JSON spec in the command, SKILL.md, then MCP tools |
 
-## T29 — read-a-book: a book read in the page into solvers  `[~]`
+## T29 — read-a-book: a book read in the page into solvers  `[x]`
+
+- **Outcome** (2026-12-29): all five steps done; numbers and limits in `specs/solvers.md` §4–5. What was left out is in
+  the BACKLOG ("Books in the page").
 
 - **What**: `specs/solvers.md`. The page reads a link, a file or a pasted text into solvers with plain names; a language of
   solvers and plans; a solver is an effect of the language model (the operator's words, 2026-12-29).

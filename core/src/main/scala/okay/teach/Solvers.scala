@@ -77,8 +77,9 @@ final case class Solvers(all: Vector[Solver]):
       .map(v => s"${s.name}: '${v.name}' is a number's own name, call the value otherwise")).headOption
     val units = all.flatMap(s => s.values.find(v => Units.parse(v.unit).isEmpty)
       .map(v => s"${s.name}: the unit '${v.unit}' of ${v.name} is not known")).headOption
-    twice.orElse(named).orElse(constant).orElse(units).toLeft(()).flatMap(_ => all.foldLeft[Either[String, Unit]](Right(()))((acc, s) =>
-      acc.flatMap(_ => s.way.check(s, this).left.map(w => s"${s.name}: $w"))))
+    twice.orElse(named).orElse(constant).orElse(units).toLeft(()).flatMap(_ =>
+      all.foldLeft[Either[String, Unit]](Right(()))((acc, s) =>
+        acc.flatMap(_ => s.way.check(s, this).left.map(w => s"${s.name}: $w"))))
   /** those that are formulas, as the page's reader of questions takes them */
   def formulas: Formulas = Formulas(all.collect { case Solver(n, a, vs, ByFormula(left, right), read, _) =>
     Formula(n, a, vs.filter(_.name == left) ++ vs.filter(_.name != left), right.toString, read) })

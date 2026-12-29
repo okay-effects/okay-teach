@@ -24,3 +24,10 @@ A person gives links; the laws in the texts are found, judged by code and put in
 own words with a small model, in the browser: <https://okay-effects.github.io/okay-teach/> (`specs/links.md`). A source
 whose terms forbid language models is not read. The first domain is read from `examples/formulas.links`, Wikibooks and
 Wikipedia (CC BY-SA 4.0), each formula shown with its words and its link.
+
+## A book read into solvers
+
+The same page reads a book or an article: a link of Wikipedia, a file or a pasted text, on the device, with no model.
+Its formulas become solvers with plain names and units, proved by the text's own numbers where it has them. A solver is
+an effect of whoever writes a program, a person or a language model: `work <- work(force = 50 N, distance = 12 m)` is
+performed, and the program goes on from the value. The language, its limits and what was measured: `specs/solvers.md`.

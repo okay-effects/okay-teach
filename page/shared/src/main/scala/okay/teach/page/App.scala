@@ -90,7 +90,8 @@ final class App(laws: Formulas, w: Words, inBook: Boolean = false):
         val step = if l.file == Loading.prepare then w.placing
           else w.megabytes((l.done / 1048576).toLong, (l.total / 1048576).toLong)
         working[R](w.title)(Part.text(w.loading), bar(l), Part.text(step)).flatMap(_ => loading) }
-    loading.flatMap(_ => working[R](w.title)(Part.text(w.reading))).flatMap(_ => QuestionReader.read[R](q, Option.when(inBook)(laws))).flatMap {
+    loading.flatMap(_ => working[R](w.title)(Part.text(w.reading)))
+      .flatMap(_ => QuestionReader.read[R](q, Option.when(inBook)(laws))).flatMap {
       case Left(why) => listed(Vector(Part.warning(w.failed(why))))
       case Right(u) => settle(u.meaning, u.sure, Option.when(tried)(q)) }
 
@@ -127,7 +128,8 @@ final class App(laws: Formulas, w: Words, inBook: Boolean = false):
           Part.section(w.how)((solved ++ computed).map(Part.text)*)) ++
           Option.when(read.nonEmpty)(Part.section(w.readAt)(read*)))*)(
           (tried.map(_ => Button(w.moreExamples)(true)).toList ++
-            List(Button(w.again)(false), Button(w.wrong)(false)))*)).flatMap(more => if more then examples else pure(()))
+            List(Button(w.again)(false), Button(w.wrong)(false)))*))
+          .flatMap(more => if more then examples else pure(()))
 
   private def understood(x: Find, meaning: Meaning): Part =
     val said = meaning.toMap

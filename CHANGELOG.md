@@ -2,6 +2,9 @@
 
 Newest first.
 
+- 2026-12-29 — T29: a book or an article read in the page into solvers (specs/solvers.md): the language of solvers and
+  plans, a solver as an effect of the language model, the reading by code alone (all 11 laws of the 35B found without
+  it), four ways to use a book. The 35B given only the card: 14 of 14 questions by programs.
 - 2026-11-28 — the small loop beyond books: residence 51 of 56 (baseline 16), tax rules 125 of 192 in four
   languages (baseline 60) — a 4B writer, the 0.6B teacher, no 35B; theory, GUIDE and the skill updated.
 - 2026-11-28 — T21: the loop closed on small local models — a 4B writes, a 0.6B teacher (131 decisions) drives, a 0.6B

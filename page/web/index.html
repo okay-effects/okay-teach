@@ -13,6 +13,13 @@
     body main a { overflow-wrap: anywhere; }
     /* the question: its text goes on to a new line, and the field grows down with it */
     body main .okay-form textarea { min-height: 0; max-height: none; resize: none; overflow: hidden; }
+    /* on a phone a row of the solvers is a card: what it finds, from what, its name, how it was checked */
+    @media (max-width: 640px) {
+      table:has(td:nth-child(4)) thead { display: none; }
+      table:has(td:nth-child(4)) :is(tbody, tr, td) { display: block; width: auto; }
+      table:has(td:nth-child(4)) tr { padding: 10px 4px; }
+      table:has(td:nth-child(4)) td { border: 0; padding: 2px 8px; }
+    }
     /* the chooser of a file, in the page's language */
     html:not([lang=en]) .okay-file { font-size: 0; }
     html:not([lang=en]) .okay-file::after { font-size: 15px; }

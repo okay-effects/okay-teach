@@ -2,6 +2,9 @@
 
 Can-wait work, each with why and what would promote it to the SPRINT.
 
+- **Books in the page, further** (specs/solvers.md) — a PDF read by the page; formulas in LaTeX (`\frac{a}{b}`); a
+  letter whose units cancel asked of the person instead of guessed; plans with conditions; rules (Datalog) as a kind of
+  handler; `Study` writing the same language; the card tried on small models. Promote on the first book that needs one.
 - **okay-desk's recipes into the tools** — self-play rounds with the gate (okay-desk FrameTrain, selfplay.sh), an
   epoch in tries (mlx-scala `Lora.epochTree`, 1.8× faster in okay-desk), two readers agreeing as the doubt
   (okay-desk frames §5). Promote after T1, when a second lesson needs them.

@@ -4,8 +4,8 @@ import okay.calc.{Dim, Expr, Quantity, Rational, Units}
 import okay.teach.Place
 import okay.teach.equations.Said
 
-/** WHAT A TEXT CAME TO (specs/solvers.md §3): `proved` by numbers of the text itself, `fits` by its dimensions alone, and
- * what was refused with the reason */
+/** WHAT A TEXT CAME TO (specs/solvers.md §3): `proved` by numbers of the text itself, `fits` by its dimensions alone,
+ * and what was refused with the reason */
 final case class Learnt(proved: Vector[Solver], fits: Vector[Solver], refused: Vector[(String, String)]):
   def book: Solvers = Solvers(proved ++ fits)
 
@@ -108,8 +108,8 @@ object Learn:
       case i =>
         val both = (done(i).read ++ s.read).distinct
         // of its names the plain ones: `time` before `change_in_time`
-        val by = if s.values.map(_.name.length).sum < done(i).values.map(_.name.length).sum && s.values.head.name.length <=
-          done(i).values.head.name.length then s else done(i)
+        def long(x: Solver) = x.values.map(_.name.length)
+        val by = if long(s).sum < long(done(i)).sum && long(s).head <= long(done(i)).head then s else done(i)
         done.updated(i, by.copy(read = both)))
       .map(s => s.copy(read = s.read.sortBy(_.words.length).take(3)))
     val named = one.foldLeft(Vector.empty[Solver])((done, s) =>
@@ -160,11 +160,13 @@ object Learn:
     "a b v g d e e zh z i i k l m n o p r s t u f h ts ch sh shch _ y _ e yu ya ye i yi g a c e l n o s z z"
       .split(" ").map(s => if s == "_" then "" else s)).toMap
   private def ascii(s: String): String =
-    val t = s.toLowerCase.flatMap(c => latin.getOrElse(c.toString, if c < 128 && c.isLetterOrDigit then c.toString else "_"))
+    val t = s.toLowerCase.flatMap(c =>
+      latin.getOrElse(c.toString, if c < 128 && c.isLetterOrDigit then c.toString else "_"))
       .split("_").filter(_.nonEmpty).mkString("_")
     if t.isEmpty || !t.head.isLetter then s"x_$t" else if Expr.constants(t) then s"${t}_value" else t
 
-  /** what an index says: 1 and 2 are the first and the last only of what is taken one from the other, else two bodies */
+  /** what an index says: 1 and 2 are the first and the last only of what is taken one from the other, else two
+    * bodies */
   private def byIndex(key: String, right: Expr): Option[String] = key.dropWhile(_ != '_').drop(1).toLowerCase match
     case "0" | "i" | "o" | "initial" | "u" => Some("initial")
     case "f" | "final" => Some("final")

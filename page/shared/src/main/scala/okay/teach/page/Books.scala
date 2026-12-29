@@ -16,8 +16,8 @@ private enum Leaf:
 
 /**
  * A BOOK OR AN ARTICLE READ INTO SOLVERS (specs/solvers.md §3), by code alone and on the device: a link, a pasted text
- * or a file; what it comes to is kept as text in the language of solvers. Its solvers are used by hand, by a question in
- * one's own words, and by a program, written here or by a language model that was given the book's card.
+ * or a file; what it comes to is kept as text in the language of solvers. Its solvers are used by hand, by a question
+ * in one's own words, and by a program, written here or by a language model that was given the book's card.
  */
 final class Books(w: Words):
   private val name = "books"
@@ -49,7 +49,8 @@ final class Books(w: Words):
           case Left(why) => form(Vector(Part.problem(why)))
           case Right((k, refused)) if solvers(k).all.isEmpty =>
             form(Vector(Part.warning(w.noLaws(k.title))) ++ notTaken(refused))
-          case Right((k, refused)) => without[R](k).flatMap(o => keepAll[R](k +: o)).flatMap(_ => open[R](k, refused)) } }
+          case Right((k, refused)) =>
+            without[R](k).flatMap(o => keepAll[R](k +: o)).flatMap(_ => open[R](k, refused)) } }
     def got(link: Option[String], text: Option[String]): Either[String, (Kept, Vector[(String, String)])] ! R =
       link.filter(_ => text.isEmpty).fold(of(text.getOrElse(""), w.yourText))(l =>
         Library.fetch[R](l).flatMap(_.fold(why => pure(Left(w.notFetched(why))), of(_, l))))
@@ -138,7 +139,8 @@ final class Books(w: Words):
           said[R](book, _))(p.run[R + Solve](Map.empty)).flatMap {
           case Left(why) => program[R](book, t, Vector(Part.problem(why)))
           case Right((q, how)) => program[R](book, t, q.map(v =>
-            Part.info(s"${w.answer}: ${w.units(App.pretty(Amount.show(v)))}")).toVector :+ Part.code(how.mkString("\n"))) } }
+            Part.info(s"${w.answer}: ${w.units(App.pretty(Amount.show(v)))}")).toVector :+
+            Part.code(how.mkString("\n"))) } }
 
   /** a value a program leaves to the person; `what.means` is the solver that needs it */
   private def said[R[_]](book: Solvers, what: Named)(using In[Ui, R]): Option[okay.calc.Quantity] ! R =
