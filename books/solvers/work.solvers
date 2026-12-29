@@ -1,0 +1,105 @@
+solver work: work from force, distance
+  work: J, work | pl praca | ru работа | uk робота
+  force: N, force | pl siła | ru сила | uk сила
+  distance: m, distance | pl droga | ru расстояние | uk відстань
+  by formula work = force * distance
+  read "W_net = F_avg ⋅ s ." from books/formulas-open/5.txt
+  read "F = 20 N; s = 5 m; W = F ⋅ s = 20 × 5 = 100 J" from books/formulas-open/5.txt
+  proved "force 20 N, distance 5 m: work 100 J"
+
+solver velocity: velocity from distance, time
+  velocity: m/s, velocity | pl prędkość | ru скорость | uk швидкість
+  distance: m, distance | pl droga | ru расстояние | uk відстань
+  time: s, time | pl czas | ru время | uk час
+  by formula velocity = distance / time
+  read "Speed v or u The rate of change of distance. v = (d)/(t) = (distance)/(time) . m s^(- 1) Scalar |" from books/formulas-open/5.txt
+  read "Velocity v or u The rate of change of displacement. v = (∂)/(∂ t) s = (change in displacement)/(change in time) . m s^(- 1) Vector |" from books/formulas-open/5.txt
+
+solver acceleration: acceleration from change in velocity, change in time
+  acceleration: m/s^2, acceleration | pl przyspieszenie | ru ускорение | uk прискорення
+  change_in_velocity: m/s, change in velocity | pl prędkość (zmiana) | ru скорость (изменение) | uk швидкість (зміна)
+  change_in_time: s, change in time | pl czas (zmiana) | ru время (изменение) | uk час (зміна)
+  by formula acceleration = change_in_velocity / change_in_time
+  read "acceleration = a = (∂)/(∂ t) v = (change in velocity)/(change in time) ." from books/formulas-open/5.txt
+  read "Acceleration a The rate of change of velocity. a = (∂)/(∂ t) v = (change in velocity)/(change in time) . m s^(- 2) Vector |" from books/formulas-open/5.txt
+
+solver acceleration_2: acceleration from final velocity, initial velocity, time
+  acceleration: m/s^2, acceleration | pl przyspieszenie | ru ускорение | uk прискорення
+  final_velocity: m/s, final velocity | pl prędkość (na końcu) | ru скорость (в конце) | uk швидкість (в кінці)
+  initial_velocity: m/s, initial velocity | pl prędkość (na początku) | ru скорость (в начале) | uk швидкість (на початку)
+  time: s, time | pl czas | ru время | uk час
+  by formula acceleration = (final_velocity - initial_velocity) / time
+  read "v = u + a t ," from books/formulas-open/5.txt
+  read "a = (v - u)/(t) ." from books/formulas-open/5.txt
+  read "[ a = (v - u)/(t) ] [ s = (( u + v ) t)/(2) ] [ s = u t + (1)/(2) a t^(2) ] [ v^(2) = u^(2) + 2 a s ] ." from books/formulas-open/5.txt
+
+solver distance: distance from initial velocity, final velocity, time
+  distance: m, distance | pl droga | ru расстояние | uk відстань
+  initial_velocity: m/s, initial velocity | pl prędkość (na początku) | ru скорость (в начале) | uk швидкість (на початку)
+  final_velocity: m/s, final velocity | pl prędkość (na końcu) | ru скорость (в конце) | uk швидкість (в кінці)
+  time: s, time | pl czas | ru время | uk час
+  by formula distance = (initial_velocity + final_velocity) * time / 2
+  read "[ a = (v - u)/(t) ] [ s = (( u + v ) t)/(2) ] [ s = u t + (1)/(2) a t^(2) ] [ v^(2) = u^(2) + 2 a s ] ." from books/formulas-open/5.txt
+
+solver distance_2: distance from velocity, time, acceleration
+  distance: m, distance | pl droga | ru расстояние | uk відстань
+  velocity: m/s, velocity | pl prędkość | ru скорость | uk швидкість
+  time: s, time | pl czas | ru время | uk час
+  acceleration: m/s^2, acceleration | pl przyspieszenie | ru ускорение | uk прискорення
+  by formula distance = (velocity * time + 1 / 2 * acceleration * time^2)
+  read "[ a = (v - u)/(t) ] [ s = (( u + v ) t)/(2) ] [ s = u t + (1)/(2) a t^(2) ] [ v^(2) = u^(2) + 2 a s ] ." from books/formulas-open/5.txt
+
+solver mass: mass from force, acceleration
+  mass: kg, mass | pl masa | ru масса | uk маса
+  force: N, force | pl siła | ru сила | uk сила
+  acceleration: m/s^2, acceleration | pl przyspieszenie | ru ускорение | uk прискорення
+  by formula mass = force / acceleration
+  read "m_inertial = (F)/(a)" from books/formulas-open/5.txt
+
+solver work_from_mass_and_gravity_and_height: work from mass, gravity, height
+  work: J, work | pl praca | ru работа | uk робота
+  mass: kg, mass | pl masa | ru масса | uk маса
+  gravity: m/s^2 = 9.81 m/s^2, gravity | pl przyspieszenie ziemskie | ru ускорение свободного падения | uk прискорення вільного падіння
+  height: m, height | pl wysokość | ru высота | uk висота
+  by formula work = mass * gravity * height
+  read "W = m g h" from books/formulas-open/5.txt
+  read "Gravitational potential energy = E_p = m g Δ h where m is the mass in kg , g is the gravitational field strength, and Δ h is the change in h" from books/formulas-open/5.txt
+
+solver work_from_spring_constant_and_distance: work from spring constant, distance
+  work: J, work | pl praca | ru работа | uk робота
+  spring_constant: N/m, spring constant | pl współczynnik sprężystości | ru жёсткость | uk жорсткість
+  distance: m, distance | pl droga | ru расстояние | uk відстань
+  by formula work = 1 / 2 * spring_constant * distance^2
+  read "W = (1)/(2) k s^(2)" from books/formulas-open/5.txt
+  read "Elastic potential energy = E_p = (1)/(2) k ( Δ x )^(2) where k is the spring constant and Δ x is the extension." from books/formulas-open/5.txt
+
+solver kinetic_energy: kinetic energy from mass, velocity
+  kinetic_energy: J, kinetic energy | pl energia kinetyczna | ru кинетическая энергия | uk кінетична енергія
+  mass: kg, mass | pl masa | ru масса | uk маса
+  velocity: m/s, velocity | pl prędkość | ru скорость | uk швидкість
+  by formula kinetic_energy = 1 / 2 * mass * velocity^2
+  read "Kinetic energy = E_K = (1)/(2) m v^(2) where m is the mass in kg , v is the velocity (in m s^(- 1) )" from books/formulas-open/5.txt
+
+solver power: power from force, velocity
+  power: W, power | pl moc | ru мощность | uk потужність
+  force: N, force | pl siła | ru сила | uk сила
+  velocity: m/s, velocity | pl prędkość | ru скорость | uk швидкість
+  by formula power = force * velocity
+  read "If something is moving at a constant velocity v against a constant frictional force f , the power P needed is P = f ⋅ v ." from books/formulas-open/5.txt
+
+solver work_2: work from mass, final velocity, initial velocity
+  work: J, work | pl praca | ru работа | uk робота
+  mass: kg, mass | pl masa | ru масса | uk маса
+  final_velocity: m/s, final velocity | pl prędkość (na końcu) | ru скорость (в конце) | uk швидкість (в кінці)
+  initial_velocity: m/s, initial velocity | pl prędkość (na początku) | ru скорость (в начале) | uk швидкість (на початку)
+  by formula work = (1 / 2 * mass * final_velocity^2 - 1 / 2 * mass * initial_velocity^2)
+  read "W_net = (1)/(2) m v_final^(2) - (1)/(2) m v_initial^(2)" from books/formulas-open/5.txt
+
+solver force: force from mass, speed, distance
+  force: N, force | pl siła | ru сила | uk сила
+  mass: kg, mass | pl masa | ru масса | uk маса
+  speed: m/s, speed | pl szybkość | ru скорость | uk швидкість
+  distance: m, distance | pl droga | ru расстояние | uk відстань
+  by formula force = mass * speed^2 / distance
+  read "F = m (v^(2))/(R)" from books/formulas-open/5.txt
+
