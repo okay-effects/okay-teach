@@ -170,3 +170,19 @@ not help to find, alone or added, so it only tells related words.
 
 (`Shortlist`.) The rule of units was added after the first two rows were seen; no weight was fitted. It proposes: it is
 no replacement of the taught reader, which also says which value is asked.
+
+**A model with the text beside it** (`AskBook density.solvers <questions> density.txt`; the local 35B, one solver, the
+Russian article on density; one run each, on a gateway busy with other work):
+
+| | right | wrong | no answer where there is one |
+|---|---|---|---|
+| 8 questions, no text | 3 | 1 | 4 |
+| the same with the text, amounts of memory refused | 6 | 0 | 2 |
+| the same after two mends made on them | 7 | 1 | 0 |
+| 7 new questions, written after the mends | 4 | 0 | 3 |
+
+- The mends: a search is not repeated, and a found amount may be written in other units (0,15 г/см³ is 150 kg/m^3).
+- The wrong one of the third row: the article gives mercury twice, 13600 among liquids (expected) and 13530 among metals
+  (taken). Nothing tells the person that the text says two things.
+- The three of the last row had the density in what was found: the four tries went on searches, or on asking a person.
+- With no text, one right answer of the three (petrol) used an amount from the model's memory.

@@ -10,8 +10,10 @@ The queue, in order. `[~]` in progress, `[x]` done (with its outcome), `[ ]` nex
 | T7 the-teacher-taught | next | traces of 6 lessons, the 35B as teacher (T5), then a local model trained on the good steps |
 | T9 teaching-skill | in progress | the whole process as a skill any model can follow: a domain as a JSON spec in the command, SKILL.md, then MCP tools |
 
-## T30 — text-as-matrix: a book indexed by counting, used together with its solvers  `[~]`
+## T30 — text-as-matrix: a book indexed by counting, used together with its solvers  `[x]`
 
+- **Outcome** (2026-12-29): published; numbers in `specs/solvers.md` §6. A model with the text beside it answers 4 of 7
+  new questions, none wrongly; what is left is in the BACKLOG.
 - **What** (the operator, 2026-12-29): index a book mechanically, as a matrix, not by a model; the formulas and solvers
   already made are used together with the matrices.
 - **Design**: `specs/solvers.md` §6 (`Index`, `Shelf`, `find` in the language, the page).

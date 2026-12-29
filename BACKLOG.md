@@ -5,6 +5,8 @@ Can-wait work, each with why and what would promote it to the SPRINT.
 - **Books in the page, further** (specs/solvers.md) — a PDF read by the page; formulas in LaTeX (`\frac{a}{b}`); a
   letter whose units cancel asked of the person instead of guessed; plans with conditions; rules (Datalog) as a kind of
   handler; `Study` writing the same language; the card tried on small models. Promote on the first book that needs one.
+- **A model searching a book** (specs/solvers.md §6, 4 of 7 new questions) — a search should not spend a try; two amounts
+  of the text for one thing should be said to the person. Measure on questions not seen yet, of another book.
 - **The text side of a book, further** (specs/solvers.md §6) — ready vectors of the page's 0.6B for the passages (48.7 % in
   ten against 38.9 % for words, over all books of book-matrix), for questions that share no word with the text or are in
   another language; tables with the unit in the head of a column. Promote when searches by words fail people.
